@@ -1,77 +1,95 @@
 ================================================================================
 ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: VERMILJOENKEVER
-Soort: Cucujus cinnaberinus (saproxyle kever / alluviale bossen & populieren)
+Soort: Cucujus cinnaberinus (saproxyle kever / natte valleibossen & bomen met
+                             ruwe schors op natte bodems)
 Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
 1. KARAKTERISERING HABITATS & BRONLAGEN
 --------------------------------------------------------------------------------
 De Vermiljoenkever is een opvallende, felrode Europese Habitatrichtlijnsoort 
-(Bijlage II & IV) die leeft als subcorticale specialist onder de loslatende 
-schors van stervende en dode loofbomen. In Vlaanderen en Midden-Europa is de 
-soort sterk geassocieerd met alluviale rivier- en beekvalleien, waar canadapopulier 
-(Populus x canadensis), zwarte populier (P. nigra), schietwilg (Salix alba) en 
-zwarte els (Alnus glutinosa) snelgroeiend en vatbaar voor windworp of afsterving 
-zijn. Larven en adulten jagen onder de vochtige schors op andere insectenlarven 
-en voeden zich met mycelia van saproxyle schimmels.
+(Bijlage II & IV) die leeft als subcorticale specialist onder de loslatende, 
+vochtige schors van dikke stervende en dode bomen. In Vlaanderen en Midden-Europa 
+is de soort gebonden aan natte beek- en riviervalleien en overstromingsvlaktes 
+waar de wintergrondwatertafel regelmatig tot aan of boven het maaiveld reikt. 
+De larven en adulten verkiezen boomsoorten met een dikke, ruwe of snel 
+loslatende schors – voornamelijk populier (Populus spp.), wilg (Salix spp.), 
+eik (Quercus spp.), linde (Tilia spp.) en grove den (Pinus sylvestris) op 
+natte gronden. Droge bosplateaus met dominantie van gladde beuk (Fagus sylvatica), 
+zoals het Zoniënwoud en Meerdaalwoud, zijn ongeschikt buiten enkele natte 
+beekvalleitjes.
 
-A. Doelbiotoop Zachthoutooibos & Populierenaanplanten ('bwk'):
+A. Doelbiotoop Bomen met Ruwe Schors ('voortplanting'):
    - BWK-selectie:
-       l%, 91E0%, 91F0%, va%, vm%, vn%, vo%
-       (Canadapopulierenbestanden, wilgenstruwelen, alluviale elzen-essenbossen 
-       en zachthoutooibossen)
+       l%, 91E0%, 91F0%, va%, vm%, vn%, vo%, sf%, qa%, qb%, qc%, qd%, qe%, qs%, 
+       9160%, 9190%, kb%, kh%, kp%, kj%, pa%, pi%, pm%, pp%
+       (Populierenbestanden, zachthoutooibossen, elzen-essenbroeken, 
+       wilgenstruwelen, eiken- en lindebossen, houtkanten/bomenrijen en 
+       dennenopstanden)
    - Noot habitatstatus: Zoals afgesproken blijft 'hg' (en afgeleiden) 
      consequent uitgesloten als habitat.
+   - Aanvulling Hooggroen uit Groenkaart 2021 ('Groenkaart_2021.tif'):
+       Klasse 1 (Hooggroen / Bomen >= 3 m) wordt toegevoegd om ook lijnvormige 
+       populieren- en knotwilgenrijen langs beekvalleien op te nemen die op het 
+       BWK niet als bosvlak gekarteerd staan.
 
-B. Houtige opstanden uit de Groenkaart ('groenkaart'):
-   - Klasse 1 (Hooggroen / Bomen): Garandeert dat ook lijnvormige populierenrijen, 
-     kleinschalige bosjes en houtkanten langs waterlopen worden meegenomen die 
-     op het BWK niet als 'l%' gekarteerd staan.
+B. Uitsluiting Gladde Beukenbossen & Open Water ('uitsluiting'):
+   - BWK-selectie:
+       9110%, 9120%, 9130%, fa%, fb%, fe%, fs%, wat%, ae%, ap%, mr%, mc%
+       (Beukenbossen op drogere leem- en zandleembodems, open water en 
+       boomloze moerassen)
 
 
-2. MILIEUCONDITIE: ALLUVIALE WETLANDS & VALLEIBODEMS
+2. MILIEUCONDITIE: NATTE VALLEIBODEMS, HOGE WATERTAFEL & OVERSTROMINGSREGIME
 --------------------------------------------------------------------------------
 Omdat Cucujus cinnaberinus een uitgesproken vochtminnende soort is waarvan de 
-schorslaag permanent vochtig moet blijven (tegen uitdroging van larven en prooien), 
-wordt het bosbestand strikt gekoppeld aan waterrijke valleisystemen:
+subcorticale schorslaag permanent vochtig moet blijven, worden uitsluitend 
+bomenbestanden weerhouden die binnen natte valleisystemen liggen:
 
-- Alluviale Wetlandkaart (of overstromingsgevoelige/natte bodems):
-   - Bron: Wetlandkaart Vlaanderen ('actwet') of de combinatie van Huetzones 
-     waterlopen (buffer 100 m) en natte drainageklassen (d t/m i).
-   - Filteroperatie: Alleen bomenbestanden die binnen actuele of potentiële 
-     wetlands / beekbegeleidende gronden vallen, worden weerhouden.
-   - Ecologische functie: Sluit droge populierenaanplanten op zandruggen of 
-     in heideontginningen uit, waar schors te snel uitdroogt en afschilfert.
+- Gecombineerde hydrologische en geomorfologische valleifilter:
+   1. Bodemdrainagekaart ('vlaanderen_drainage_10m.tif'):
+      Natte tot uiterst natte drainageklassen e, f, g, h, i (incl. complexen 
+      e-f, h-i, e-i) met wintergrondwatertafel regelmatig tot aan het maaiveld.
+   2. Overstromingskaart ('overstroming_raster'):
+      Fluviaal overstromingsgevoelige valleigronden.
+   3. Directe alluviale beek- en riviervalleien ('vlaanderen_huetzon_10m.tif'):
+      Oeverzone van <= 25 m langs waterlopen (Huet-klassen Rg, Rzg, Rw, B, K, P).
+- Ecologische functie: Sluit droge bosplateaus (zoals het Zoniënwoud en 
+  Meerdaalwoud buiten de natte beekvalleitjes) en droge zandruggen volledig uit, 
+  waar de schors te snel uitdroogt en gladde beuken overheersen.
 
 
 3. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPELS
 --------------------------------------------------------------------------------
-- Overbruggingsafstand (dist_m): 50 m
+- Overbruggingsafstand (AfstandBiotopen_m / dist_m): 50 m
    * Cellen binnen 50 m worden samengevoegd via een 50 m netwerk.
-   * Ecologische functie: Overbrugt weilanden, beekbeddingen en wegen tussen 
-     opeenvolgende populierenpercelen in een beekvallei.
-- Minimale clusteroppervlakte: >= 1.0 ha (10.000 m2 werkelijk alluviaal zachthoutbos)
+   * Ecologische functie: Overbrugt natte weilanden en beekbeddingen tussen 
+     opeenvolgende populieren- en wilgenpercelen in een beekvallei.
+- Minimale patch- en complexoppervlakte: >= 1.0 ha (10.000 m2 werkelijk 
+  nat valleibos met ruwe schors)
    * Ecologische functie: Een aaneengesloten complex van minstens 1 ha biedt een 
-     continue dynamiek van aftakeling en dood hout, zodat er elk jaar bomen in 
-     de juiste subcorticale rotfase verkeren.
+     continue dynamiek van aftakeling en dik dood hout, zodat er elk jaar bomen 
+     in de juiste subcorticale rotfase aanwezig zijn.
 
 
 4. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
 --------------------------------------------------------------------------------
-- Dispersiecapaciteit (buffer_m / ARPL): 1000 m
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 1000 m (1 km)
    * Toepassing: ARPL / netwerkanalyses op valleischaal.
    * Ecologische functie: Volwassen kevers zijn actieve vliegers die zich langs 
-     riviercorridors (bv. Maas, Schelde, Dijle, Nete) over afstanden van 
-     enkele honderden meters tot kilometers kunnen verplaatsen op zoek naar 
-     nieuwe broedbomen.
+     rivier- en beekcorridors (o.a. Grensmaas, Schelde, Dijle, Nete, Demer) 
+     over afstanden van enkele honderden meters tot kilometers kunnen 
+     verplaatsen op zoek naar nieuwe broedbomen.
 
 
 5. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Vermiljoenkever (Cucujus cinnaberinus)
-Doelbiotoop               : Populierenbossen, zachthoutooibos, elzenbroeken & bomenrijen
-Milieufilter              : Alluviale wetlands (actwet) of natte gronden langs waterlopen
+Doelbiotoop               : Bomen met ruwe schors (populier, wilg, eik, linde, 
+                            den) + Groenkaart Hooggroen (excl. beukenbossen)
+Milieufilter              : Natte valleibodems (drainage e-i, overstromingsregime 
+                            of <= 25 m langs Huet-waterlopen)
 Overbruggingsafstand      : 50 m (valleinetwerk)
-Minimale clusteroppervlak : >= 1.0 ha (10.000 m2 werkelijk alluviaal bos)
+Minimale clusteroppervlak : >= 1.0 ha (10.000 m2 werkelijk nat valleibos)
 Dispersieradius (ARPL)    : 1000 m
 ================================================================================

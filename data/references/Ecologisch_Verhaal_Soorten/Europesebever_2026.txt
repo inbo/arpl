@@ -13,16 +13,14 @@ om ongehinderd te kunnen duiken en burchtingangen onder water aan te leggen.
 Daarnaast is een ruim aanbod van zacht hout (wilg, populier, els, berk) direct 
 langs de oever essentieel: 's zomers bestaat het dieet voornamelijk uit kruidachtige 
 moeras- en waterplanten, maar 's winters is de bever volledig afhankelijk van 
-de schors, twijgen en knoppen van houtige oeveropslag.
+de schors, twijgen en knoppen van houtige oeveropslag. In uitgestrekte moeras- 
+en broekboscomplexen zijn water en houtig voedsel van nature al verweven en 
+volstaat de moerasbiotoop zelfstandig.
 
-A. Spoor A: Algemeen Leefgebied & Water ('leefgebied_algemeen'):
-   - BWK-selectie:
-       ae%, 2190%, 3140%, 3150%, aer%, aev%, apo%, app%, gml%, k(a%, kn%, ku%, 
-       lh%, n, n-, n+, pop%, mc%, rbbmc%, md%, 7140%, 91E0%, mr%, 1130%, 1330%, 
-       6430_hw%, 6430_mr%, 7140_mrd%, rbbmr%, ms%, rbbms%, ru%, 2180%, 9160%, 
-       91F0%, rud%, sf%, rbbsf%, sm%, 4010%, 7230%, rbbsm%, sz%, va%, vc%, vf%, 
-       vm%, vn%, vo%, vt%, 91D0%
-       (Waterplassen, rietmoerassen, natte ruigten, alluviale bossen en struwelen)
+A. Spoor A: Waterlopen & Oeverzone ('leefgebied_bwk'):
+   - BWK-selectie (lijnvormige watergangen, kreken, poelen en oeverstructuren):
+       app%, gml%, k(a%, kn%, ku%, lh%, n, n-, n+, pop%, 1130%, 1330%, 9160%, 
+       sm%, 4010%, rbbsm%, sz%
    - Hydrografische waterlopen (VHA cat. 0, 1 en 2):
        Bevaarbare en onbevaarbare waterlopen van categorie 0, 1 en 2 uit de 
        Vlaamse Hydrografische Atlas (VHA), verrasterd naar werkelijke waterfracties 
@@ -40,35 +38,56 @@ B. Spoor B: Houtige Opslag / Voedsel- & Bouwhout ('houtig'):
        vo%, vt%, 91D0%
        (Wilgenstruwelen, populierenaanplanten, elzen- en berkenbroekbossen)
 
+C. Spoor C: Zelfstandige Moerassen, Stilstaande Wateren & Broekbossen ('moeras_bwk'):
+   - BWK-selectie (moerassen, stilstaand water excl. app, wilgenstruweel & moerasbos):
+       ae%, 2190%, 3140%, 3150%, aer%, aev%, apo%, mc%, rbbmc%, md%, 7140%, mr%, 
+       6430_hw%, 6430_mr%, 7140_mrd%, rbbmr%, ms%, rbbms%, ru%, 2180%, 91E0%, 
+       91F0%, rud%, sf%, rbbsf%, 7230%, va%, vc%, vf%, vm%, vn%, vo%, vt%, 91D0%
+   - Ecologische motivatie: In deze moeras- en broekbosbiotopen zijn open water 
+     en zachthoutopslag (wilg, els, berk) reeds intrinsiek aanwezig; er wordt 
+     daarom geen bijkomende nabijheidseis tot Spoor B ('houtig') opgelegd.
 
-2. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPELS
+
+2. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPELS PER SPOOR
 --------------------------------------------------------------------------------
-1. Algemeen Beekdal- en Watersysteem (>= 50 ha op 50 m):
-   - Het gecombineerde water- en beekdalbiotoop (geclampt op max. fractie 1,0 
-     per cel) wordt geclusterd met dist_m = 50 m.
-   - Drempelwaarde: >= 50 ha (500.000 m2) werkelijk aaneengesloten leefgebied.
-   - Ecologische functie: Een beverfamilie heeft een territorium nodig van 1 tot 
-     enkele kilometers beekoever om overbegrazing van de houtopslag te voorkomen.
-2. Houtige Voedsel- en Burchtkernen (>= 1 ha op 50 m):
+1. Waterlopen & Verbonden Wateren (Spoor A):
+   - Geen afzonderlijke minimale patchgrootte vooraf (MinPatch_ha = 0), zodat 
+     smalle VHA-waterlopen niet voortijdig worden weggeknipt vóór de oeverkoppeling.
+2. Houtige Voedsel- en Burchtkernen (Spoor B, >= 1 ha op 50 m):
    - De houtige component wordt afzonderlijk geclusterd met dist_m = 50 m.
    - Drempelwaarde: >= 1 ha (10.000 m2) werkelijke houtopslag.
    - Ecologische functie: Garandeert voldoende wintervoorraad aan schors en 
      stevig bouwmateriaal voor dammen en winterburchten.
+3. Zelfstandige Moerascomplexen (Spoor C, >= 1 ha op 50 m):
+   - De moeras- en broekboscomponent wordt afzonderlijk geclusterd met dist_m = 50 m.
+   - Drempelwaarde: >= 1 ha (10.000 m2) werkelijk moeras-/broekboshabitat.
 
 
-3. WEDERZIJDSE ACTIERADIUSKOPPELING (50 M OEVERSTROOK)
+3. ASYMMETRISCHE WEDERZIJDSE ACTIERADIUSKOPPELING (500 M WATER / 50 M OEVERBOS)
 --------------------------------------------------------------------------------
 Bevers zijn ter land zwaarlijvig en kwetsbaar voor predatie (bijv. honden). Ze 
-foerageren daarom zelden verder dan 20 tot 50 m van de waterrand:
-- Algemeen complex (>= 50 ha) moet binnen <= 50 m van een houtige kern liggen.
-- Houtige kern (>= 1 ha) moet binnen <= 50 m van het algemene watercomplex liggen.
+foerageren daarom zelden verder dan 20 tot 50 m op het land vanaf de waterrand, 
+maar gebruiken in brede rivieren (zoals Schelde en Maas) wel de volledige waterbreedte:
+- Spoor A ('leefgebied_bwk' + VHA) moet binnen <= 500 m van een houtige kern 
+  (Spoor B >= 1 ha) liggen (voorkomt het kunstmatig afknippen van het midden 
+  van brede riviergeulen).
+- Spoor B ('houtig' >= 1 ha) moet binnen <= 50 m van het goedgekeurde water 
+  (Spoor A) liggen (strikt beperkt tot de 50 m oeverstrook).
+- Spoor C ('moeras_bwk' >= 1 ha) staat los van deze wederzijdse koppeling.
 
 
-4. FINALE COMPOSIET-LEEFGEBIEDSTOETS & DISPERSIE
+4. FINALE METACLUSTER-LEEFGEBIEDSTOETS & DISPERSIE
 --------------------------------------------------------------------------------
-- Definitief leefgebied: Binaire/fractionele unie van de gekoppelde water/moeras- 
-  en houtzones.
-- Dispersiecapaciteit (buffer_m / ARPL): 50000 m (50 km).
+- Bruto leefgebiedcomplex: Fractionele unie (geclampt op max. 1,0 per cel) van 
+  gekoppelde waterlopen (Spoor A), gekoppeld oeverhout (Spoor B) en zelfstandige 
+  moerascomplexen (Spoor C).
+- Metacluster-drempel (MinComplex_ha): Het samengestelde leefgebied wordt in 
+  Stap 4 geclusterd met dist_m = 50 m; enkel complexen met >= 50 ha (500.000 m2) 
+  werkelijk aaneengesloten habitat blijven behouden.
+   * Ecologische functie: Een beverfamilie heeft een territorium nodig van 1 tot 
+     enkele kilometers beekoever of een robuust moerascomplex om overbegrazing 
+     van de houtopslag te voorkomen.
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 50000 m (50 km).
    * Ecologische functie: Jonge bevers verlaten na twee jaar de familiegroep en 
      kunnen tientallen kilometers stroomop- of afwaarts zwemmen op zoek naar 
      een onbezet territorium.
@@ -77,9 +96,12 @@ foerageren daarom zelden verder dan 20 tot 50 m van de waterrand:
 5. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Europese bever (Castor fiber)
-Water- en dalcomplex      : BWK water/moeras/bos + VHA cat. 0, 1, 2 (fracties) 
-                            + watervlakken (> 1.000 m2 binnen 500 m) + Maas (>= 50 ha op 50 m)
-Houtige kernen            : Zacht ooibos, populier, wilg, els, berk (>= 1 ha op 50 m)
-Wederzijdse koppeling     : <= 50 m actieradius tussen watercomplex en houtige kern
+Spoor A (Waterlopen)      : BWK watergangen/oevers + VHA cat. 0, 1, 2 (fracties) 
+                            + watervlakken (> 1.000 m2 binnen 500 m) (MinPatch = 0 ha)
+Spoor B (Houtige kernen)  : Zacht ooibos, populier, wilg, els, berk (>= 1 ha op 50 m)
+Spoor C (Moerascomplexen) : Moerassen, stilstaand water (excl. app), wilgenstruweel 
+                            & broekbos (>= 1 ha op 50 m, zelfstandig zonder B-eis)
+Koppeling Spoor A <-> B   : Water <= 500 m van houtig; houtig <= 50 m van water
+Totaal metacluster        : Samenvoeging A + B + C >= 50 ha op 50 m (MinComplex_ha)
 Dispersieradius (ARPL)    : 50000 m
 ================================================================================
