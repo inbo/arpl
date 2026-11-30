@@ -1,0 +1,89 @@
+================================================================================
+ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: ZILVERMEEUW (NIET-BROEDVOGEL)
+Soort: Larus argentatus (wintergast & doortrekker / kust- en watervogel)
+Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
+================================================================================
+
+1. KARAKTERISERING HABITATS & BRONLAGEN
+--------------------------------------------------------------------------------
+Buiten het broedseizoen overwinteren en pleisteren grote aantallen Zilvermeeuwen 
+in Vlaanderen. De hoogste dichtheden komen voor langs de Vlaamse kust, havens 
+en kustpolders, waar de vogels hoogwatervluchtplaatsen op stranden, slikken en 
+havendokken afwisselen met foerageergebieden op zee en in de omliggende 
+kustpolders en akkers. In het binnenland komt de soort in lagere dichtheden voor, 
+sterk gebonden aan grote open wateroppervlakken (zandwinningsputten, 
+grindmeren, spaarbekkens en de Zeeschelde) als veilige slaap- en rustplaats, 
+van waaruit overdag in het omliggende landbouwgebied wordt gefoerageerd.
+
+A. Hoog Potentieel Leefgebied ('rust_optimaal' - Kustregio):
+   - BWK-selectie:
+       zee%, 1110%, 1130%, 1140%, da%, dls%, dla%, dl%, ds%, ad%, ae%, ap%, 
+       3140%, 3150% (kustwateren, stranden, slikken, havenbekkens en lagunes) 
+       gecombineerd met hp%, hc%, hx%, b% (open kustpolders en landbouwgebied).
+   - Huet-zones ('vlaanderen_huetzon_10m.tif'): Klasse O2zout (zoute kustzone).
+   - Geografische begrenzing: Volledige kustregio (Ecoregio 1 & 2 + <= 5.000 m 
+     van open zee).
+
+B. Lager Potentieel Leefgebied ('rust_suboptimaal' - Binnenland):
+   - Wateroppervlakken buiten de kustregio:
+       * BWK open water (ae%, ap%, 3140%, 3150%, 1130%)
+       * Vlaamse Watervlakken + GRB Water (>= 20 m breed; smalle sloten/beken 
+         worden via morfologische opening uitgesloten)
+       * Huet-zones: Klassen Rg en Rzg (Zeeschelde).
+
+C. Foerageergebied Landbouw ('foerageer'):
+   - BWK-selectie:
+       hp%, hc%, hx%, b%
+       (Cultuurgraslanden, poldergraslanden en akkerland waar regenwormen, 
+       bodeminvertebraten en oogstresten worden gezocht).
+
+
+2. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPELS
+--------------------------------------------------------------------------------
+Alle componenten worden geclusterd met dist_m = 50 m:
+
+1. Hoog potentieel - Kustregio (>= 5 ha op 50 m):
+   - Aaneengesloten kustwateren, stranden, havenbekkens en aangrenzende 
+     kustpolders worden geclusterd op minstens 5 ha (50.000 m2).
+2. Lager potentieel - Binnenlandse wateroppervlakken (>= 5 ha op 50 m):
+   - Binnenlandse plassen, meren en estuariene watervlakken worden geclusterd 
+     op minstens 5 ha (50.000 m2).
+   - Ecologische functie: Zilvermeeuwen verkiezen open, overzichtelijke 
+     watervlakten van voldoende omvang om veilig voor grondpredatoren te slapen.
+3. Landbouw-foerageergebied (>= 2 ha op 50 m):
+   - Open graslanden en akkers worden geclusterd op minstens 2 ha (20.000 m2).
+
+
+3. WEDERZIJDSE ACTIERADIUSKOPPELING (20 KM BUFFER)
+--------------------------------------------------------------------------------
+- 20.000 m (20 km) Wederzijdse Zoekstraal:
+   * Alleen rust-/slaapplaatsen (kust of binnenland, >= 5 ha) die binnen 
+     <= 20.000 m van foerageergebied liggen, blijven behouden.
+   * Alleen landbouw-foerageergebieden (>= 2 ha) die binnen <= 20.000 m van 
+     een goedgekeurde kust- of binnenlandse slaapplaats liggen, worden 
+     weerhouden.
+- Ecologische functie: Weerspiegelt de dagelijkse pendelvluchten tussen 
+  nachtelijke slaapplaatsen op open water/strand en foerageerpercelen in het 
+  landbouwgebied.
+
+
+4. FINALE COMPOSIET-LEEFGEBIEDSTOETS & DISPERSIE
+--------------------------------------------------------------------------------
+- De drie lagen ('rust_optimaal', 'rust_suboptimaal' en 'foerageer') worden 
+  afzonderlijk als deellagen geëxporteerd en samengevoegd tot het totale 
+  potentieel leefgebied (>= 5 ha op 50 m).
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 25000 m (25 km).
+
+
+5. BEKNOPT PARAMETEROVERZICHT
+--------------------------------------------------------------------------------
+Doelpopulatie             : Zilvermeeuw (Larus argentatus) - buiten broedtijd (_wv)
+Hoog potentieel           : >= 5 ha (Kustregio: strand, haven, zee & kustpolders)
+('rust_optimaal')
+Lager potentieel          : >= 5 ha (Binnenland: wateroppervlakken >= 20 m breed 
+('rust_suboptimaal')        + Zeeschelde Rg/Rzg)
+Foerageergebied           : >= 2 ha (Graslanden & akkers: hp%, hc%, hx%, b%)
+Actieradiuskoppeling      : Wederzijdse koppeling binnen <= 20.000 m (20 km)
+Finale complexdrempel     : >= 5 ha leefgebied (clustering: 50 m)
+Dispersieradius (ARPL)    : 25000 m
+================================================================================

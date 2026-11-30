@@ -1,0 +1,98 @@
+================================================================================
+ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: KLEINE MANTELMEEUW
+Soort: Larus fuscus (opportunistische kust- en dakbroeder / kolonievogel)
+Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
+================================================================================
+
+1. KARAKTERISERING HABITATS & BRONLAGEN
+--------------------------------------------------------------------------------
+De Kleine mantelmeeuw is een grote meeuwensoort die in Vlaanderen zowel op 
+natuurlijke stranden en opgespoten haventerreinen broedt (o.a. Zeebrugge, 
+Oostende, Nieuwpoort, Haven van Antwerpen) als sterk is overgeschakeld op het 
+broeden op platte daken in urbane kustzones en op kmo- en industriegebouwen 
+langs binnenlandse waterwegen (o.a. Kanaal Gent-Terneuzen, Albertkanaal, 
+Zeeschelde, Leie). Aangrenzende open poldergraslanden en landbouwzones worden 
+niet als broedhabitat gebruikt. Als opportunistische alleseter foerageert de 
+soort zowel op zee (vis en bijvangst achter vissersschepen) als langs estuaria, 
+havendokken, grote waterlopen en open landbouwgebieden/graslanden in het 
+binnenland.
+
+A. Voortplantingsbiotoop / Broedkolonies ('voortplanting'):
+   - Terrestrische BWK-selectie:
+       dd%, 2120%, dl%, 2110%, ds%, 1140%, dla%, dz%, ur%, ua%, uc%, ud%, 
+       ui%, ku%, kz%
+       (Zandstranden, duinranden, havenopspuitingen en stedelijke/kmo-bebouwing; 
+       poldergraslanden en akkers zijn uitgesloten)
+   - Ruimtelijke opsplitsing kust vs. binnenland:
+       * Kustzone (Ecoregio 1 & 2 + <= 5.000 m van open zee): stranden, 
+         havengebieden en alle urbane kustzones worden weerhouden; omliggende 
+         polders en landbouwgronden tellen niet mee.
+       * Binnenland (buiten de kustzone): uitsluitend kmo- en industriële 
+         zones ('ui', 'ku', 'kz') die binnen <= 150 m van een waterloop 
+         (VHA, Huet-waterlopen of GRB water) liggen.
+   - Uitsluiting open water/moeras ('not_openwater'): Cellen die samenvallen 
+     met open water of moerasvegetatie worden via inverse maskering uitgesloten.
+
+B. Foerageergebied ('foerageer'):
+   - BWK-selectie:
+       zee%, 1110%, 1130%, 1140%, ad%, ae%, ap%, 3140%, 3150%, hp%, hc%, hx%, b%
+       (Kustwateren, estuaria, havendokken, grote plassen, poldergraslanden 
+       en akkerland)
+   - Huet-zones ('vlaanderen_huetzon_10m.tif'):
+       Klassen O2zout (zoute kustzone) en Rg / Rzg (Zeeschelde).
+
+
+2. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPELS
+--------------------------------------------------------------------------------
+Beide deelbiotopen worden geclusterd met dist_m = 50 m:
+
+1. Broedgebieden (>= 1 ha op 50 m):
+   - Het gezuiverde broedbiotoop (kust-urbaan/strand + kmo-zones langs 
+     waterlopen) wordt geclusterd op minstens 1 ha (10.000 m2) werkelijk 
+     oppervlak.
+   - Ecologische functie: Vangt zowel grotere haven- en strandkolonies als 
+     middelgrote dakbroedclusters op bedrijfspanden en kustbebouwing.
+2. Foerageergebieden (>= 1 ha op 50 m):
+   - Aaneengesloten open waterpartijen en open landbouw-/graslandzones 
+     worden geclusterd op minstens 1 ha (10.000 m2).
+   - Ecologische functie: Garandeert voldoende ruimtelijk aanbod van zowel 
+     mariene/aquatische prooien als terrestrisch foerageergebied.
+
+
+3. WEDERZIJDSE ACTIERADIUSKOPPELING (25 KM BUFFER)
+--------------------------------------------------------------------------------
+- 25.000 m (25 km) Wederzijdse Zoekstraal:
+   * Alleen broedcomplexen (>= 1 ha) die binnen <= 25.000 m van minstens 1 ha 
+     foerageergebied liggen, blijven behouden.
+   * Alleen foerageergebieden (>= 1 ha) die binnen <= 25.000 m van een 
+     goedgekeurde broedlocatie liggen, worden weerhouden.
+- Ecologische functie: Kleine mantelmeeuwen zijn krachtige vliegers die tijdens 
+  het broedseizoen dagelijks tientallen kilometers afleggen tussen hun dak- of 
+  havenkolonie en zee, estuaria of open landbouwgebied.
+
+
+4. FINALE COMPOSIET-LEEFGEBIEDSTOETS & DISPERSIE
+--------------------------------------------------------------------------------
+- Het gekoppelde broed- en foerageergebied wordt samengevoegd (met afzonderlijke 
+  export van de deellagen 'voortplanting' en 'foerageer') en geëvalueerd op 
+  een minimale complexomvang van >= 1 ha (op 50 m).
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 25000 m (25 km).
+   * Ecologische functie: Ondersteunt uitwisseling tussen kustkolonies, 
+     havengebieden en binnenlandse industriekolonies langs de grote kanalen 
+     en rivieren.
+
+
+5. BEKNOPT PARAMETEROVERZICHT
+--------------------------------------------------------------------------------
+Doelpopulatie             : Kleine mantelmeeuw (Larus fuscus) - broedvogel
+Broedbiotoop (kust)       : Strand, havengebieden & alle urbane kustzones 
+                            (Ecoregio 1 & 2 + <= 5 km van zee; excl. polders)
+Broedbiotoop (binnenland) : Kmo-/industriële zones ('ui', 'ku', 'kz') binnen 
+                            <= 150 m van een waterloop
+Broedbiotoop drempel      : >= 1 ha werkelijk oppervlak (clustering: 50 m)
+Uitsluiting broedbiotoop  : Open water en moerasvegetatie ('not_openwater')
+Foerageerbiotoop drempel  : >= 1 ha (zee, estuaria, plassen, grasland & akker)
+Actieradiuskoppeling      : Wederzijdse koppeling binnen <= 25.000 m (25 km)
+Finale complexdrempel     : >= 1 ha leefgebied (clustering: 50 m)
+Dispersieradius (ARPL)    : 25000 m
+================================================================================
