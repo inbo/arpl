@@ -84,11 +84,12 @@ prepareer_test_grid <- function(master_grid_full, studiegebied_input, buffer_m =
 #   - c(72000, 226000)                                      -> XY in Lambert 72 (EPSG:31370)
 #TEST_GEBIED <- NULL
 
-TEST_BUFFER_M    <- 0    # Ruime buffer van 5 km rond elk gebied (geen randeffecten)
-FORCE_OVERWRITE  <- FALSE    # TRUE bij eerste testrun zodat nieuwe codes/filters actief zijn
-TEST_GEBIED <- NULL # Lambert 72 centrum (De Wijers / Vallei van de Abeek)
+TEST_BUFFER_M    <- 0    # Ruime buffer van 5 km rond elk gebied (geen randeffecten), 0 voor vlaanderen uiteraard
+FORCE_OVERWRITE  <- TRUE
+# TRUE bij eerste testrun zodat nieuwe codes/filters actief zijn (ook als de codes zijn aangepast)
+TEST_GEBIED <- NULL # NULL voor heel Vlaanderen
 
-soorten_selectie <- c("europesebever", "europesehamster")
+soorten_selectie <- c("vliegendhert", "vermiljoenkever")
 # ==============================================================================
 
 # ------------------------------------------------------------------------------

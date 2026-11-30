@@ -1,5 +1,5 @@
 # ==============================================================================
-# ENKEL ARPL MAKER PER SOORT (RERUN STRUCTUUR)
+# ENKEL ARPL MAKER PER SOORT (RERUN STRUCTUUR - INCL. VLIEGEND HERT)
 # ==============================================================================
 
 library(here)
@@ -13,8 +13,8 @@ library(data.table)
 
 terra::terraOptions(memfrac = 0.2, tempdir = tempdir(), verbose = FALSE)
 
-FORCE_OVERWRITE  <- TRUE  
-SPECIFIEKE_SOORT <- NULL 
+FORCE_OVERWRITE  <- FALSE
+SPECIFIEKE_SOORT <- NULL
 
 # Gebiedenlijst en bijhorende regiocodes voor territoria/waarnemingen
 gebieden_info <- list(
@@ -69,6 +69,36 @@ laad_waarnemingen_punten <- function(pad, is_komma) {
     return(NULL)
   }, error = function(e) {
     message("    ⚠️ Fout bij inlezen CSV: ", basename(pad), " (", e$message, ")")
+    return(NULL)
+  })
+}
+
+# Specifieke inleesfunctie voor INBO Expertkaart Vliegend Hert
+laad_vliegendhert_polygonen <- function(target_raster) {
+  expert_map_path <- here("data/input/Habitatmap_VlBr_Lam72.shp")
+  if (!file.exists(expert_map_path)) {
+    message("    ⚠️ Expertkaart Vliegend hert niet gevonden op: ", expert_map_path)
+    return(NULL)
+  }
+  
+  tryCatch({
+    expert_vect <- terra::vect(expert_map_path)
+    if (terra::crs(expert_vect) != terra::crs(target_raster)) {
+      expert_vect <- terra::project(expert_vect, terra::crs(target_raster))
+    }
+    
+    # Filter op aanwezigheid (L_cervus == "1")
+    expert_aanwezig <- expert_vect[as.character(expert_vect$L_cervus) == "1", ]
+    if (length(expert_aanwezig) == 0) return(NULL)
+    
+    # Bijsnijden op de exacte extent van het doelraster (gebied + buffer) voor snelheid
+    expert_crop <- terra::crop(expert_aanwezig, terra::ext(target_raster))
+    if (length(expert_crop) > 0) {
+      return(expert_crop)
+    }
+    return(NULL)
+  }, error = function(e) {
+    message("    ⚠️ Fout bij inlezen shapefile Vliegend hert: ", e$message)
     return(NULL)
   })
 }
@@ -136,13 +166,49 @@ for (gb_naam in beschikbare_gebieden) {
     
     # Laad r_pot direct als basis-raster (bevat al het gebied + 10 km buffer)
     r_pot <- terra::rast(f_pot)
+    leeg_raster <- terra::rast(r_pot, vals = NA_integer_)
     
     if (is_wintervogel) {
-      # Wintervogels: volledige potentiële leefgebied overnemen
+      # 1. WINTERVOGELS: volledige potentiële leefgebied overnemen
       arpl_export_rast <- terra::ifel(!is.na(r_pot) & r_pot > 0, 1L, NA_integer_)
       
+    } else if (soort_match == "vliegendhert") {
+      # 2. VLIEGEND HERT: Shapefile INBO Expertkaart (directe polygonen-overlap met ID-netwerken)
+      f_id <- file.path(map_id, paste0("ID_Netwerken_", bestands_suffix, ".tif"))
+      if (!file.exists(f_id)) {
+        f_id <- here("data/output", gb_naam, "Rasters_Soorten/BWK_2025/00_ID_Rasters", paste0("ID_Netwerken_", bestands_suffix, ".tif"))
+      }
+      
+      if (!file.exists(f_id)) {
+        message("    ⚠️ ID-raster ontbreekt voor: ", bestands_suffix)
+        next
+      }
+      
+      cl_max <- tryCatch(terra::rast(f_id), error = function(e) NULL)
+      if (is.null(cl_max)) {
+        message("    ❌ Fout bij openen ID-raster: ", basename(f_id))
+        next
+      }
+      
+      id_col_naam <- names(cl_max)[1]
+      v_vh_blobs <- laad_vliegendhert_polygonen(r_pot)
+      
+      if (!is.null(v_vh_blobs) && !all(is.na(suppressWarnings(terra::minmax(cl_max))))) {
+        # Directe extractie zonder buffer (conform je oorspronkelijke ARPL-definitie voor vliegend hert)
+        ext_blobs <- terra::extract(cl_max, v_vh_blobs, ID = FALSE)
+        ids_arpl  <- if (!is.null(ext_blobs) && nrow(ext_blobs) > 0) unique(na.omit(ext_blobs[[id_col_naam]])) else c()
+        
+        if (length(ids_arpl) > 0) {
+          arpl_export_rast <- terra::ifel(cl_max %in% ids_arpl & !is.na(r_pot) & r_pot > 0, 1L, NA_integer_)
+        } else {
+          arpl_export_rast <- leeg_raster
+        }
+      } else {
+        arpl_export_rast <- leeg_raster
+      }
+      
     } else {
-      # Broedvogels & overige soorten: filteren op ID-netwerken binnen dispersiebuffer
+      # 3. BROEDVOGELS & OVERIGE SOORTEN: CSV-punten + dispersiebuffer
       f_id <- file.path(map_id, paste0("ID_Netwerken_", bestands_suffix, ".tif"))
       if (!file.exists(f_id)) {
         f_id <- here("data/output", gb_naam, "Rasters_Soorten/BWK_2025/00_ID_Rasters", paste0("ID_Netwerken_", bestands_suffix, ".tif"))
@@ -179,9 +245,6 @@ for (gb_naam in beschikbare_gebieden) {
       row_dist <- df_afstanden %>% filter(Soort_clean == soort_match)
       buffer_m <- if (nrow(row_dist) > 0) row_dist$Dispersiecap_m[1] else 500
       
-      # Leeg raster met exact dezelfde extent/resolutie als r_pot
-      leeg_raster <- terra::rast(r_pot, vals = NA_integer_)
-      
       if (!is.na(buffer_m) && buffer_m >= 250000) {
         if (!is.null(v_pts) && length(v_pts) > 0) {
           arpl_export_rast <- terra::ifel(!is.na(r_pot) & r_pot > 0, 1L, NA_integer_)
@@ -197,7 +260,6 @@ for (gb_naam in beschikbare_gebieden) {
             ids_arpl  <- if (!is.null(ext_blobs) && nrow(ext_blobs) > 0) unique(na.omit(ext_blobs[[id_col_naam]])) else c()
             
             if (length(ids_arpl) > 0) {
-              # Zekerheidscheck: alleen pixels binnen zowel cl_max (ids_arpl) als r_pot behouden
               arpl_export_rast <- terra::ifel(cl_max %in% ids_arpl & !is.na(r_pot) & r_pot > 0, 1L, NA_integer_)
             } else {
               arpl_export_rast <- leeg_raster
@@ -221,7 +283,13 @@ for (gb_naam in beschikbare_gebieden) {
       NAflag = 255
     )
     
-    type_label <- if (is_wintervogel) "Wintervogel" else "Broedvogel/Overig"
+    type_label <- if (is_wintervogel) {
+      "Wintervogel"
+    } else if (soort_match == "vliegendhert") {
+      "Vliegend hert (Shapefile)"
+    } else {
+      "Broedvogel/Overig"
+    }
     message(sprintf("    [OK] [%s] ARPL opgeslagen: %s", type_label, basename(f_out_arpl)))
   }
 }
