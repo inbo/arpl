@@ -8,27 +8,35 @@ Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 --------------------------------------------------------------------------------
 Buiten het broedseizoen overwinteren en pleisteren grote aantallen Zilvermeeuwen 
 in Vlaanderen. De hoogste dichtheden komen voor langs de Vlaamse kust, havens 
-en kustpolders, waar de vogels hoogwatervluchtplaatsen op stranden, slikken en 
-havendokken afwisselen met foerageergebieden op zee en in de omliggende 
-kustpolders en akkers. In het binnenland komt de soort in lagere dichtheden voor, 
-sterk gebonden aan grote open wateroppervlakken (zandwinningsputten, 
-grindmeren, spaarbekkens en de Zeeschelde) als veilige slaap- en rustplaats, 
-van waaruit overdag in het omliggende landbouwgebied wordt gefoerageerd.
+en kustpolders, waar de vogels hoogwatervluchtplaatsen op stranden, 
+strandhoofden, slikken en havenbekkens/strekdammen afwisselen met 
+foerageergebieden op zee en in de omliggende kustpolders en akkers. In het 
+binnenland komt de soort in lagere dichtheden voor, sterk gebonden aan grote 
+open wateroppervlakken (zandwinningsputten, grindmeren, spaarbekkens en de 
+Zeeschelde) als veilige slaap- en rustplaats, van waaruit overdag in het 
+omliggende landbouwgebied wordt gefoerageerd.
 
-A. Hoog Potentieel Leefgebied ('rust_optimaal' - Kustregio):
+A. Hoog Potentieel Leefgebied ('rust_optimaal' - Kustzone):
    - BWK-selectie:
-       zee%, 1110%, 1130%, 1140%, da%, dls%, dla%, dl%, ds%, ad%, ae%, ap%, 
-       3140%, 3150% (kustwateren, stranden, slikken, havenbekkens en lagunes) 
-       gecombineerd met hp%, hc%, hx%, b% (open kustpolders en landbouwgebied).
+       * Kustwateren, getijdenzones en havenbekkens: zee%, 1110%, 1130%, wat%, 
+         ad%, ae%, ap%, 3140%, 3150%, aangevuld met stilstaande watervlakken 
+         (>= 20 m breed, >= 100 m2).
+       * Stranden, slikken, strandhoofden, golfbrekers & Voorhaven Zeebrugge: 
+         ss%, sd%, sl%, 1140%, da%, dls%, dla%, dl%, ds%, uv%, ui%, uk%, ud%, 
+         ku%, kz% (met strikte uitsluiting van bebouwings-/geen-habitatcode 'gh').
+       * Aansluitend open kustfoerageergebied binnen de kustzone (hp%, hc%, hx%, b%).
    - Huet-zones ('vlaanderen_huetzon_10m.tif'): Klasse O2zout (zoute kustzone).
-   - Geografische begrenzing: Volledige kustregio (Ecoregio 1 & 2 + <= 5.000 m 
-     van open zee).
+   - Geografische begrenzing: Strikte kustzone <= 2.000 m vanaf de Noordzee 
+     ('zee', '1110'), zodat alle stranden, strandhoofden en de volledige 
+     Voorhaven van Zeebrugge tot aan de sluis zijn inbegrepen zonder 
+     achterliggende stedelijke woonkernen of binnenhavens mee te nemen.
 
 B. Lager Potentieel Leefgebied ('rust_suboptimaal' - Binnenland):
-   - Wateroppervlakken buiten de kustregio:
-       * BWK open water (ae%, ap%, 3140%, 3150%, 1130%)
-       * Vlaamse Watervlakken + GRB Water (>= 20 m breed; smalle sloten/beken 
-         worden via morfologische opening uitgesloten)
+   - Wateroppervlakken buiten de kustzone (> 2.000 m van zee):
+       * BWK open water (ae%, ap%, 3140%, 3150%, 1130%), met uitsluiting van 
+         strand- en haveninfrastructuur.
+       * Vlaamse Watervlakken + GRB Water (>= 20 m breed, >= 100 m2; smalle 
+         sloten/beken worden via morfologische opening uitgesloten).
        * Huet-zones: Klassen Rg en Rzg (Zeeschelde).
 
 C. Foerageergebied Landbouw ('foerageer'):
@@ -42,12 +50,13 @@ C. Foerageergebied Landbouw ('foerageer'):
 --------------------------------------------------------------------------------
 Alle componenten worden geclusterd met dist_m = 50 m:
 
-1. Hoog potentieel - Kustregio (>= 5 ha op 50 m):
-   - Aaneengesloten kustwateren, stranden, havenbekkens en aangrenzende 
-     kustpolders worden geclusterd op minstens 5 ha (50.000 m2).
+1. Hoog potentieel - Kustzone (>= 2 ha op 50 m):
+   - Aaneengesloten kustwateren, stranden, strandhoofden, havenbekkens/strekdammen 
+     van de Voorhaven van Zeebrugge en aangrenzende kustzones (<= 2.000 m van 
+     zee) worden geclusterd op minstens 2 ha (20.000 m2).
 2. Lager potentieel - Binnenlandse wateroppervlakken (>= 5 ha op 50 m):
-   - Binnenlandse plassen, meren en estuariene watervlakken worden geclusterd 
-     op minstens 5 ha (50.000 m2).
+   - Binnenlandse plassen, meren en estuariene watervlakken (> 2.000 m van zee) 
+     worden geclusterd op minstens 5 ha (50.000 m2).
    - Ecologische functie: Zilvermeeuwen verkiezen open, overzichtelijke 
      watervlakten van voldoende omvang om veilig voor grondpredatoren te slapen.
 3. Landbouw-foerageergebied (>= 2 ha op 50 m):
@@ -57,7 +66,7 @@ Alle componenten worden geclusterd met dist_m = 50 m:
 3. WEDERZIJDSE ACTIERADIUSKOPPELING (20 KM BUFFER)
 --------------------------------------------------------------------------------
 - 20.000 m (20 km) Wederzijdse Zoekstraal:
-   * Alleen rust-/slaapplaatsen (kust of binnenland, >= 5 ha) die binnen 
+   * Alleen rust-/slaapplaatsen (kust >= 2 ha of binnenland >= 5 ha) die binnen 
      <= 20.000 m van foerageergebied liggen, blijven behouden.
    * Alleen landbouw-foerageergebieden (>= 2 ha) die binnen <= 20.000 m van 
      een goedgekeurde kust- of binnenlandse slaapplaats liggen, worden 
@@ -78,10 +87,12 @@ Alle componenten worden geclusterd met dist_m = 50 m:
 5. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Zilvermeeuw (Larus argentatus) - buiten broedtijd (_wv)
-Hoog potentieel           : >= 5 ha (Kustregio: strand, haven, zee & kustpolders)
-('rust_optimaal')
-Lager potentieel          : >= 5 ha (Binnenland: wateroppervlakken >= 20 m breed 
-('rust_suboptimaal')        + Zeeschelde Rg/Rzg)
+Hoog potentieel           : >= 2 ha (Kustzone <= 2.000 m vanaf 'zee'/'1110': zee, 
+('rust_optimaal')           strand, strandhoofden, strekdammen & Voorhaven 
+                            Zeebrugge incl. 'wat','ss','sd','sl','1140','uv','ui',
+                            'uk','ud','ku','kz'; excl. 'gh')
+Lager potentieel          : >= 5 ha (Binnenland > 2.000 m van zee: watervlakken 
+('rust_suboptimaal')        >= 20 m breed + Zeeschelde Rg/Rzg; excl. haveninfra)
 Foerageergebied           : >= 2 ha (Graslanden & akkers: hp%, hc%, hx%, b%)
 Actieradiuskoppeling      : Wederzijdse koppeling binnen <= 20.000 m (20 km)
 Finale complexdrempel     : >= 5 ha leefgebied (clustering: 50 m)

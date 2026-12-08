@@ -1,118 +1,89 @@
 ================================================================================
 ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: VLIEGEND HERT
-Soort: Lucanus cervus (saproxyle kever / loofbossen, groene woonwijken, parken,
-                       houtkanten & hoogstamboomgaarden op drogere bodems)
+Soort: Lucanus cervus (saproxyle kever van oude, zonnige loofbosranden & hellingen)
 Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
-1. KARAKTERISERING HABITATS & BRONLAGEN
+1. KARAKTERISERING HABITATS & SELECTIE
 --------------------------------------------------------------------------------
-Het Vliegend hert is de grootste inheemse keversoort van Vlaanderen en een 
-prioritair beschermde Europese habitatrichtlijnsoort (Bijlage II). De larven 
-leven ondergronds als saproxyle verterers in door witrotschimmels aangetast, 
-vermolmd dood hout van oude loofbomen – voornamelijk zomereik (Quercus robur), 
-wintereik (Q. petraea) en beuk (Fagus sylvatica). De soort komt in Vlaanderen 
-niet alleen voor in lichte loofbosranden en hellingbossen (o.a. Voerstreek, 
-Dijlevallei, Zoniënwoud), maar bereikt juist hoge dichtheden in groene 
-woonwijken met oude eiken, kasteelparken, houtkanten, graften en 
-hoogstamboomgaarden. De larven mijden natte bodems strikt: de wintergrondwatertafel 
-moet minstens 40 tot 50 cm onder het maaiveld liggen.
+Het vliegend hert is een veeleisende saproxyle soort van oude, structuurrijke 
+loofbossen, bosranden, houtwallen, parken, hoogstamboomgaarden en groene 
+woonwijken met oud hooggroen op goed gedraineerde, vaak hellende gronden. De 
+larven ontwikkelen zich gedurende 3 tot 5 jaar ondergronds in vermolmd dood 
+loofhout, terwijl volwassen kevers afhankelijk zijn van zonnige bosranden, 
+tuinen/boomgaarden en bloedingen op oude eiken. Het model combineert de 
+2018-methodiek met actuele reliëf-, Groenkaart- en bodemdata via twee 
+complementaire leefgebiedpijlers.
 
-A. Loofbos & Houtige Biotopen ('voortplanting'):
-   - BWK-selectie:
-       qa%, qb%, qc%, qd%, qe%, qs%, 9110%, 9120%, 9130%, 9150%, 9160%, 
-       9190%, kp%, kj%, kh%, kb%, sz%, sp%
-       (Eiken-haagbeukenbossen, beukenbossen, zuurminnende eikenbossen, 
-       kasteelparken, hoogstamboomgaarden, houtkanten/graften en droog struweel)
-   - Aanvulling Hooggroen uit Groenkaart 2021 ('Groenkaart_2021.tif'):
-       Hooggroen (waarde 1: bomen >= 3 m hoog) wordt rechtstreeks toegevoegd, 
-       zodat solitaire en laanvormige oude loofbomen in groene woonwijken, 
-       tuinen, parken, houtkanten en hoogstamboomgaarden (o.a. Voeren en de 
-       Brabantse/Antwerpse rand) volwaardig mee worden opgenomen.
+A. Opgaand loofhout & houtige landschapselementen (Groenkaart + BWK):
+   - Basislaag: Groenkaart klasse 1 (hooggroen / bomen).
+   - Uitsluiting ongeschikte bostypes: Naaldbossen en natte broekbossen worden 
+     expliciet uitgesloten via BWK-codes:
+       pa, pi, pm, pp, rbbppm, vm, 91E0, vn, vo, vt, 91D0.
+   - Sub-deellagen in uitvoer: Splitsing tussen warme loofbosranden ('bwk_bosrand', 
+     Pijler 1) en hooggroen in groene woonwijken, parken, boomgaarden en 
+     houtkanten ('hooggroen_kle', Pijler 2).
 
-B. Uitsluiting Naaldbos, Water & Natte Biotopen ('uitsluiting'):
-   - BWK-selectie:
-       pa%, pi%, pm%, pp%, rbbppm%, vm%, vn%, vo%, vt%, 91E0%, 91D0%, wat%, 
-       ae%, ap%, mr%, mc%, hf%, sf%
-       (Naaldbossen, dennenopstanden, natte broek- en moerasbossen, open 
-       water en natte moeras-/beekdalvegetaties)
-   - Noot habitatstatus: Zoals afgesproken blijft 'hg' (en afgeleiden) 
-     consequent uitgesloten als habitat.
-   - Functie in model: De negatievector wordt afgetrokken van het gecombineerde 
-     loofhout- en hooggroenraster (clamp(r_huidig - r_uitsl, 0, 1)).
+B. Historische boscontinuïteit & reliëf (Regiokader):
+   - Oud bos ('OudBos_Afstand_m'): Historisch continu bos (bosleeftijdklassen 
+     1 en 2, continu bos sinds minstens 1775/1850):
+       * <= 1.000 m voor gesloten loofbosranden (Pijler 1).
+       * <= 2.000 m voor groene woonwijken, parken, houtkanten en 
+         hoogstamboomgaarden (Pijler 2).
+   - Hellingen ('helling_4gr'): <= 1.000 m van terreinhellingen >= 4 graden 
+     (afgeleid uit DTM Vlaanderen II, 10 m) voor beide pijlers.
+   - Ecologische functie: Vliegende herten hebben een beperkte dispersiecapaciteit 
+     en zijn gebonden aan historische boskernen en warme, snel opwarmende 
+     hellingsbossen, holle wegen en zonnige park-/tuinlandschappen.
 
-C. Bodemdrainagekaart ('vlaanderen_drainage_10m.tif'):
-   - Uitgesloten drainageklassen: e, f, g, h, i (natte tot uiterst natte 
-     bodems met een wintergrondwatertafel ondieper dan 40-50 cm).
-   - Behouden klassen: Droge tot matig vochtige bodems (a, b, c, d) evenals 
-     bebouwde zones (OB) met groene woonwijken en parken.
+C. Bodem- & drainagevoorwaarde ('Drainage_Codes' negatief):
+   - Uitsluiting natte drainageklassen: !-8, !-9, !-10, !-11, !-12, !-13, !-14, !-15 
+     (natte tot zeer natte bodems en natte beekvalleien worden uitgesloten).
+   - Ecologische functie: Voorkomt dat ondergrondse larven en poppenwiegen 
+     (30 tot 50 cm diep) verdrinken bij hoge wintergrondwaterstanden.
 
 
-2. STAP 1: SAMENSTELLING & EXCLUSIE VAN NATTE BODEMS
+2. RUIMTELIJKE CLUSTERING, ECOTOON & OPPERVLAKTEDREMPELS
 --------------------------------------------------------------------------------
-Het potentiële voortplantingshabitat wordt in drie opeenvolgende stappen opgebouwd:
+- Pijler 1 — Loofbosranden ('bwk_bosrand'):
+    * Bos/hooggroen-complex: >= 10 ha (geclusterd op 50 m zoekafstand).
+    * Open groenzone (Groenkaart klassen 2, 3, 4): >= 2,5 ha (geclusterd op 50 m).
+    * Bosrandisolatie & ecotoonbreedte: Fysiek contact (<= 10 m) tussen geschikt 
+      loofbos (>= 10 ha) en open ruimte (>= 2,5 ha); minimale randcluster 
+      >= 0,20 ha (op 15 m), gevolgd door een 50 m diepe warme bosrandzone.
+- Pijler 2 — Woonwijken met hooggroen, parken, boomgaarden & KLE ('hooggroen_kle'):
+    * Hooggroen binnen BWK-codes voor groene woonwijken, parken, 
+      hoogstamboomgaarden en houtkanten/bomenrijen ('ua', 'ur', 'ut', 'kp%', 
+      'kj%', 'kh%', 'kb%', 'kt', 'kw', 'k', 'qa', 'qs', 'qe', 'qf') binnen 
+      <= 2.000 m van oud bos en <= 1.000 m van hellingen >= 4 graden.
+    * Geclusterd op >= 0,5 ha (zoekafstand 50 m) met een compacte buffer van 10 m 
+      rond het hooggroen (zodat huizenblokken en wegen niet dichtgesmeerd worden).
+- Samenvoeging & snippersluiting:
+    * Pijler 1 en Pijler 2 worden samengevoegd met een compacte snippersluiting 
+      van 15 m (bufferwaarde 0,5), gevolgd door de finale complextoets.
 
-1. Combinatie BWK-loofhout en Groenkaart Hooggroen:
-   - De BWK-selectie van loofbossen, parken, houtkanten en hoogstamboomgaarden 
-     wordt aangevuld met klasse 1 (hooggroen) van de Groenkaart 2021.
-   - Ecologische functie: Vangt naast grotere boscomplexen ook de kleinschalige 
-     landschapselementen (graften, holle wegen, hoogstamboomgaarden in o.a. 
-     Voeren) en groene woonwijken met oude eiken.
-2. Aftrek naaldbos en natte biotopen ('uitsluiting'):
-   - Naaldbossen en moeras-/broekbossen worden verwijderd.
-3. Bodemhydrologische filter (winterwatertafel >= 40-50 cm diep):
-   - Alle cellen met drainageklasse e, f, g, h of i worden gemaskeerd.
-   - Ecologische functie: Voorkomt ondergrondse sterfte van de 4 tot 8 jaar in 
-     vermolmde wortels ontwikkelende larven door hoge wintergrondwaterstanden.
 
-
-3. STAP 2: BUFFERING (20 M) & CLUSTERING TOT HABITATKAART (100 M)
+3. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
 --------------------------------------------------------------------------------
-Om smalle bosranden, houtkanten, tuinen en boomgaardrijen samen te brengen tot 
-een ecologisch realistische, aaneengesloten habitatkaart:
-
-1. Lokale buffering / dichtsmeren (20 m buffer):
-   - Rond het geschikte loofhout/hooggroen wordt een buffer van 20 m berekend 
-     (waarde 0.5 voor bufferzone; uitgesloten biotopen 'uitsluiting' en natte 
-     bodems blijven gemaskeerd).
-   - Ecologische functie: Verbindt aangrenzende bomenrijen, tuinen in groene 
-     woonwijken, holle wegen en bosranden tot een samenhangend microklimaat 
-     met warme, zonbeschenen boomvoeten en wortelstelsels.
-2. Patch-clustering (1 ha op 100 m):
-   - Zoekstraal clustering (AfstandBiotopen_m / dist_m): 100 m
-   - Minimale patchdrempel (MinPatch_ha): >= 1.0 ha (10.000 m2) werkelijk 
-     oppervlak.
-   - Ecologische functie: De maximale verplaatsingsafstand binnen een lokale 
-     deelpopulatie (tussen boomgaarden, houtkanten, tuinen en bosranden) 
-     bedraagt circa 100 m.
+- Dispersiecapaciteit ('Dispersiecap_m' / ARPL): 1.000 m
+    * Toepassing: ARPL / connectiviteitsanalyse tussen kernpopulaties en 
+      geschikte bosrand- en parkcomplexen (o.a. Zoniënwoud, Overijse, 
+      Linkebeek-Hoeilaart, Meerdaalwoud, Hallerbos, Bilzen en Voerstreek).
 
 
-4. STAP 3: FINALE COMPLEXTOETS & LANDSCHAPSCONNECTIVITEIT
---------------------------------------------------------------------------------
-- Finale complexdrempel (MinComplex_ha): >= 2.0 ha (20.000 m2) werkelijk 
-  habitatoppervlak binnen een zoekstraal van 100 m.
-- Analytische netwerken worden gevormd via 8-richtingen buurcellen op de 
-  gefilterde werkelijke oppervlakten (export naar 'ID_Netwerken_vliegendhert.tif' 
-  en 'Potentieel_Leefgebied_vliegendhert.tif').
-- Dispersiecapaciteit (Dispersiecap_m / ARPL): 1000 m (1 km).
-   * Ecologische functie: Omdat vrouwtjes zich over de grond verplaatsen en 
-     mannetjes zware vliegers zijn, brengt de dispersiecapaciteit van 1 km 
-     de versnippering en stapsteenverbindingen in beeld tussen de Vlaamse 
-     kernpopulaties (o.a. Voerstreek, Zoniënwoud, Dijlevallei, Hageland en 
-     de groene woonwijken in Brabant en Antwerpen).
-
-
-5. BEKNOPT PARAMETEROVERZICHT
+4. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Vliegend hert (Lucanus cervus)
-Habitatbasis              : BWK loofbos, parken, houtkanten & boomgaarden 
-                            + Groenkaart 2021 Hooggroen (waarde 1)
-Uitsluiting biotopen      : Naaldbos (pa%, pi%, pm%, pp%), broekbos (91E0%, 
-                            vm%-vt%) en open water/moeras ('uitsluiting')
-Bodemvochtfilter          : Uitsluiting natte drainageklassen e, f, g, h, i 
-                            (wintergrondwatertafel minstens 40-50 cm diep)
-Lokale buffering          : 20 m buffer rond geschikt loofhout/hooggroen
-Patchdrempel              : >= 1.0 ha werkelijk habitat (clustering: 100 m)
-Finale complexdrempel     : >= 2.0 ha werkelijk habitat (clustering: 100 m)
-Dispersieradius (ARPL)    : 1000 m
+Vegetatiebasis            : Groenkaart klasse 1, excl. naald- & broekbos 
+                            (pa, pi, pm, pp, rbbppm, vm, 91E0, vn, vo, vt, 91D0)
+Regiokader                : <= 1.000 m van hellingen >= 4 graden (DTM Vlaanderen II) 
+                            EN oud bos (<= 1.000 m Pijler 1; <= 2.000 m Pijler 2)
+Bodemvoorwaarde           : Geen natte drainageklassen (uitsluiting klasse 8-15)
+Pijler 1 (Bosranden)      : Boscomplex >= 10 ha + open ruimte >= 2,5 ha, 
+                            randcluster >= 0,20 ha, 50 m bosranddiepte
+Pijler 2 (Woonwijk/KLE)   : Hooggroen in 'ua','ur','ut','kp','kj','kh','kb','kt',
+                            'kw','k','qa','qs','qe','qf' (>= 0,5 ha, buffer 10 m)
+Snippersluiting           : 15 m (bufferwaarde 0,5)
+Ruimtelijke zoekafstand   : 50 m (AfstandBiotopen_m)
+Dispersieradius (ARPL)    : 1.000 m (Dispersiecap_m)
 ================================================================================

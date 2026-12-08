@@ -1,100 +1,71 @@
 ================================================================================
 ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: DWERGSTERN
-Soort: Sternula albifrons (kleinste stern / kolonievogel van strand & haven)
+Soort: Sternula albifrons (kleine kuststern / pionierbroedvogel van schelpenbanken)
 Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
 1. KARAKTERISERING HABITATS & BRONLAGEN
 --------------------------------------------------------------------------------
-De Dwergstern is Europa's kleinste sternensoort, een strikt beschermde soort van 
-de Europese Vogelrichtlijn (Bijlage I) en een uitgesproken pioniersoort. 
-In Vlaanderen broedt de soort aan de kust in dynamische kust- en havenmilieus: 
-zandstranden, schelpenbanken, embryonale duinen, schorranden en opgespoten 
-haventerreinen (voornamelijk in de Baai van Heist, het Zwin en de voorhaven 
-van Zeebrugge). De Zeeschelde behoort niet tot het broed- of reguliere 
-foerageergebied en wordt uitgesloten. Als viseter jaagt de Dwergstern via 
-stootduiken in ondiep, helder zout water op kleine visjes (o.a. sprot, haring, 
-zeenaald, grondels) en garnalen.
+De Dwergstern is de kleinste Europese stern en een prioritaire soort van de 
+Europese Vogelrichtlijn (Bijlage I). In Vlaanderen broedt de soort uitsluitend 
+in de onmiddellijke kustzone op kale of zeer schaars begroeide zand- en 
+schelpenbanken, hoogwatervluchtplaatsen, slikranden en opgespoten 
+haventerreinen (met name de Voorhaven van Zeebrugge, de IJzermonding t.e.m. 
+De Ganzepoot, de Spuikom en Het Zwin). Alle binnenlandse waterlopen en 
+spaarbekkens (o.a. Haven van Brugge, Spaarbekken van Woumen en de Zeeschelde) 
+worden volledig uitgesloten.
 
-A. Voortplantingsbiotoop / Broedlocaties ('voortplanting'):
+A. Voortplantingsbiotoop ('voortplanting'):
    - BWK-selectie:
-       dd%, 2120%, dl%, 1140%, 2110%, ds%, 1130%, 1310%, 3270%, dz%
-       (Wandelduinen, zeereep, embryonale duinen, slikken, schorren, zandige 
-       opspuitingen en pioniervegetaties)
-   - Uitsluiting open water/moeras ('not_openwater'): Cellen die samenvallen 
-     met diep open water of dichte moerasvegetatie (ad%, ae%, 2190%, 3140%, 
-     3150%, mz%, etc.) worden via inverse maskering uitgesloten.
-   - Verbonden watervlakken aan de kust:
-       Stilstaande kustwateren/lagunes/havenbekkens (uit Vlaamse Watervlakken en 
-       GRB Water, na uitsluiting van smalle poldergrachten < 20 m breed en diep 
-       vaarwater) met een minimale oppervlakte van >= 100 m2 (0,01 ha) die binnen 
-       <= 3.000 m van open zee liggen, worden mee opgenomen in het 
-       voortplantingscomplex.
+       dd%, 2120%, dl%, 1140%, 2110%, ds%, 1130%, 3270%, dz%, ss%
+       (Kale zandstranden, embryonale duinen, slikken, schelpenbanken en 
+       opgespoten zandvlaktes)
+   - Uitsluiting open zee, diep water & moeras ('not_openwater'): Open zee 
+     ('zee', '1110'), diep water en dichte moerasvegetatie worden via inverse 
+     maskering uitgesloten.
+   - Verbonden kustwatervlakken:
+       Stilstaande kustwateren/lagunes/havenbekkens (>= 100 m2) binnen de 
+       strikte kustzone (incl. de volledige Spuikom tot max. 3000 m van zee) 
+       worden mee opgenomen.
 
 B. Foerageer- en Viswater ('foerageer'):
-   - BWK-water:
-       ad%, ae%, 2190%, 3140%, 3150%, ah%, rbbah%, ap%, zee%, 1110%, 1130%, 1140%
-       (Kustwateren, dokken, meren en lagunes)
-   - Huet-zones ('vlaanderen_huetzon_10m.tif'):
-       Klasse O2zout (zoute kust- en voorhavenzone; de Zeeschelde wordt uitgesloten).
+   - Mariene & zoute kustwateren:
+       BWK zee%, 1110%, 1140% aangevuld met Huet-klasse O2zout (ondiepe zoute 
+       kustzone, getijdengeulen en voorhavenbekkens), strikt begrensd tot de 
+       kustzone (<= 1.800 m vanaf open zee, tot max. 3000 m voor de Spuikom; 
+       het volledige binnenland is uitgesloten).
 
-C. Geografische afbakening (Kustregio incl. kunstmatige havenaanwinningen):
-   - Beide deelbiotopen worden beperkt tot Ecoregio 1 & 2 (Kustduinen en 
-     Kustpolders) aangevuld met een 3 km kustzone rond open zee, zodat ook de 
-     kunstmatige havenbekkens en het Sternenschiereiland van Zeebrugge volledig 
-     worden meegenomen terwijl de Zeeschelde buiten beschouwing blijft.
+C. Geografische afbakening (Strikte kustzone):
+   - Strikt begrensd tot <= 1.800 m landinwaarts vanaf de Noordzee ('zee', 
+     '1110') — overeenkomend met de afstand van het strand tot en met De 
+     Ganzepoot in Nieuwpoort — aangevuld met aangesloten kustwatervlakken 
+     (zoals de Spuikom) tot maximaal 3000 m van open zee.
 
 
-2. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPELS
+2. RUIMTELIJKE CLUSTERING, KOPPELING & DISPERSIE
 --------------------------------------------------------------------------------
-Beide basiscomponenten worden geclusterd met dist_m = 50 m:
-
-1. Broedgebieden (>= 20 ha op 50 m):
-   - Het gezuiverde broedbiotoop (inclusief kustwatervlakken >= 100 m2 binnen 
-     3 km van zee) wordt geclusterd op minstens 20 ha (200.000 m2) werkelijk oppervlak.
-   - Ecologische functie: Dwergsterns broeden in dynamische kolonies. Voldoende 
-     ruime oppervlakte waarborgt predatiebescherming en ruimte voor nestverplaatsing 
-     bij verstoring of hoogtij.
-2. Viswater / Voedselbronnen (>= 1 ha op 50 m):
-   - Aaneengesloten open kustwaterpartijen worden geclusterd op minstens 1 ha 
-     (10.000 m2).
-   - Ecologische functie: Garandeert substantiële wateroppervlakten met continue 
-     aanwezigheid van prooivis.
+- Deellagen ('voortplanting' en 'foerageer') worden elk geclusterd op >= 1 ha 
+  (dist_m = 50 m).
+- Wederzijdse actieradiuskoppeling (<= 3.000 m):
+   * Dwergsterns foerageren vlak bij de kolonie in ondiepe getijdengeulen, 
+     lagunes en de branding. Alleen broed- en foerageerzones binnen <= 3.000 m 
+     van elkaar worden weerhouden.
+- Finale composiettoets: Samengevoegd complex >= 20 ha (clustering: 50 m).
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 15000 m (15 km).
 
 
-3. WEDERZIJDSE ACTIERADIUSKOPPELING (3 KM BUFFER)
---------------------------------------------------------------------------------
-Dwergsterns hebben een kleine foerageeractieradius tijdens het broeden:
-
-- 3.000 m Wederzijdse Zoekstraal:
-   * Alleen broedcomplexen (>= 20 ha) die binnen <= 3.000 m van minstens 1 ha 
-     viswater liggen, blijven behouden.
-   * Alleen viswateren (>= 1 ha) die binnen <= 3.000 m van een goedgekeurde 
-     broedlocatie liggen, worden als functioneel foerageergebied weerhouden.
-- Ecologische functie: Energetische beperking; de oudervogels moeten meerdere 
-  keren per uur kleine visjes naar de kuikens brengen, waardoor de vliegafstand 
-  tot helder foerageerwater niet groter mag zijn dan 3 km.
-
-
-4. FINALE COMPOSIET-LEEFGEBIEDSTOETS & DISPERSIE
---------------------------------------------------------------------------------
-- Het gekoppelde broed- en foerageergebied wordt samengevoegd (met behoud van 
-  de afzonderlijke deellagen 'voortplanting' en 'foerageer' in de export) en 
-  onderworpen aan een finale clustering van >= 20 ha (op 50 m).
-- Dispersiecapaciteit (Dispersiecap_m / ARPL): 25000 m (25 km).
-   * Ecologische functie: Dwergsterns zijn uiterst zwerflustige kolonievogels die 
-     makkelijk uitwijken tussen de Belgische kust en het Nederlandse Deltagebied.
-
-
-5. BEKNOPT PARAMETEROVERZICHT
+3. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Dwergstern (Sternula albifrons) - broedvogel
-Geografische filter       : Kustregio (Ecoregio 1 & 2 + <= 3 km van zee; excl. Zeeschelde)
-Broedbiotoop drempel      : >= 20 ha werkelijk oppervlak (incl. watervlakken >= 100 m2 
-                            binnen 3 km van zee; clustering: 50 m)
-Uitsluiting broedbiotoop  : Open water en moerasvegetatie ('not_openwater')
-Viswater drempel          : >= 1 ha (BWK open water + Huet O2zout; clustering: 50 m)
-Actieradiuskoppeling      : Wederzijdse koppeling binnen <= 3.000 m (3 km)
+Geografische filter       : Strikte kustzone <= 1.800 m vanaf open zee ('zee'/'1110', 
+                            t.e.m. De Ganzepoot; incl. Spuikom tot <= 3000 m; 
+                            excl. binnenland, haven Brugge & Zeeschelde)
+Broedbiotoop drempel      : Cluster >= 1 ha; composietcomplex >= 20 ha werkelijk 
+                            oppervlak (incl. kustwatervlakken >= 100 m2; dist: 50 m)
+Uitsluiting broedbiotoop  : Open zee ('zee', '1110'), diep water en moeras ('not_openwater')
+Viswater drempel          : >= 1 ha (BWK 'zee'/'1110'/'1140' + Huet O2zout binnen 
+                            kustzone; excl. binnenland; clustering: 50 m)
+Actieradiuskoppeling      : Wederzijdse koppeling binnen <= 3.000 m
 Finale complexdrempel     : >= 20 ha leefgebied (clustering: 50 m)
-Dispersieradius (ARPL)    : 25000 m
+Dispersieradius (ARPL)    : 15000 m
 ================================================================================

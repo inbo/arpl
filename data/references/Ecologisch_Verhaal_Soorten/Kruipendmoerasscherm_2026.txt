@@ -1,5 +1,6 @@
 ================================================================================
 ECOLOGISCH VERHAAL & MODELVERANTWOORDING: KRUIPEND MOERASSCHERM (Apium repens)
+Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
 1. ECOLOGISCHE CONTEXT IN VLAANDEREN
@@ -21,7 +22,7 @@ en hydrologische contexten:
 Omdat de habitatvereisten en sturende abiotische processen tussen beide 
 systemen fundamenteel verschillen, wordt het potentiële leefgebied in het 
 habitatgeschiktheidsmodel opgesplitst in twee afzonderlijke modelsporen 
-(Spoor 1: binnenland/overstromingsvlaktes; Spoor 2: kustduinen), die na 
+(Spoor A: binnenland/overstromingsvlaktes; Spoor B: kustduinen), die na 
 ruimtelijke filtering en clustering worden samengevoegd tot één geïntegreerde 
 leefgebiedskaart.
 
@@ -29,10 +30,14 @@ leefgebiedskaart.
 2. VERTALING NAAR DE MODELREGELS (TWEESPORENAANPAK)
 --------------------------------------------------------------------------------
 
-SPOOR 1: VOORTPLANTINGSGEBIED BUITEN DE DUINEN (OVERSTROMINGSGEVOELIGE VALLEIEN)
+SPOOR A: VOORTPLANTINGSGEBIED BUITEN DE DUINEN (OVERSTROMINGSGEVOELIGE VALLEIEN)
 * Biotoopselectie (BWK):
-  Selectie van vochtige tot natte, matig voedselrijke graslanden (hpr, hpr+) en 
-  vochtige duinvalleien/kalkrijke moerassige overgangszones (2190%).
+  Selectie van vochtige tot natte, matig voedselrijke graslanden en dotterbloem-
+  graslanden (hc%, rbbhc%, 6410%, hpr, hpr+, hp%, hp+%) en vochtige 
+  duinvalleien/kalkrijke moerassige overgangszones (2190%).
+  (Conform expertfeedback zijn ook de vochtige en soortenrijkere cultuur- en 
+  dotterbloemgraslanden meegenomen om de vallei-populaties in het binnenland 
+  volledig te dekken.)
 * Abiotische randvoorwaarde (Overstromingsgevoeligheid):
   Buiten de duinen is kruipend moerasscherm strikt afhankelijk van periodieke 
   inundatie om concurrentie door hoogopgaande grassen en ruigtekruiden te 
@@ -40,14 +45,17 @@ SPOOR 1: VOORTPLANTINGSGEBIED BUITEN DE DUINEN (OVERSTROMINGSGEVOELIGE VALLEIEN)
   met de kaart van overstromingsgevoelige gebieden (OVSTRGEV). Enkel natte 
   graslanden die effectief binnen overstromingsgevoelig gebied vallen, worden 
   weerhouden.
+* Ecoregio-afbakening:
+  Begrensd tot de binnenlandse ecoregio's (Ecoregio != 1, exclusief de 
+  kustduinen; herstel van de vroegere ANB2019-kopieerfout waarbij beide sporen 
+  op ecoregio 1 stonden).
 * Ruimtelijke samenhang & minimumoppervlakte:
   Geschikte habitatcellen binnen een maximale onderlinge afstand van 20 meter 
-  worden samengevoegd tot één functioneel voortplantingscluster (dispersie- en 
-  uitwisselingsafstand via uitlopers en lokaal zaadtransport). Enkel clusters 
-  met een minimale oppervlakte van 0,16 hectare worden beschouwd als duurzaam 
-  optimaal leefgebied.
+  (AfstandBiotopen_m) worden samengevoegd tot één functioneel voortplantings-
+  cluster. Enkel clusters met een minimale oppervlakte van 0,16 hectare 
+  (MinPatch_ha) worden weerhouden als duurzaam leefgebied.
 
-SPOOR 2: VOORTPLANTINGSGEBIED BINNEN DE KUSTDUINEN
+SPOOR B: VOORTPLANTINGSGEBIED BINNEN DE KUSTDUINEN
 * Biotoopselectie (BWK):
   In de kustduinen komt de soort voor in een breder spectrum van vochtige tot 
   natte duinbiotopen, kalkrijke wateren en mesotrofe poelen:
@@ -56,18 +64,19 @@ SPOOR 2: VOORTPLANTINGSGEBIED BINNEN DE KUSTDUINEN
 * Abiotische randvoorwaarde:
   In het duinmilieu wordt de waterstand niet bepaald door rivier- of 
   beekoverstromingen, maar door de grondwatertafel en regenwaterlenzen. De 
-  overstromingsfilter uit Spoor 1 wordt hier daarom expliciet weggelaten.
+  overstromingsfilter uit Spoor A wordt hier daarom expliciet weggelaten.
+* Ecoregio-afbakening:
+  Strikt begrensd tot de ecoregio Kustduinen (Ecoregio = 1).
 * Ruimtelijke samenhang & minimumoppervlakte:
-  Identiek aan Spoor 1: clustering binnen 20 meter en een minimumoppervlakte 
+  Identiek aan Spoor A: clustering binnen 20 meter en een minimumoppervlakte 
   van 0,16 hectare per cluster.
 
-SAMENVOEGING & ECOREGIOFILTER
-Beide sporen worden begrensd op de relevante ecoregio's (kustduinen voor Spoor 2; 
-binnenlandse ecoregio's voor Spoor 1 — opmerking: in het oorspronkelijke 
-ANB2019-script stond door een vermoedelijke kopieerfout in beide sporen 
-'ecoregio = 1' gecodeerd). Tot slot worden de overblijvende clusters van beide 
-sporen met een logische OF-operatie (OR) gecombineerd tot de uiteindelijke 
-leefgebiedskaart voor Vlaanderen.
+SAMENVOEGING & DISPERSIECAPACITEIT
+De gevalideerde clusters van beide sporen worden met een logische OF-operatie 
+(sommatief, geclampt op 1.0) gecombineerd tot de uiteindelijke leefgebiedskaart 
+voor Vlaanderen. Voor bovenlokale netwerkanalyses (ARPL) geldt een maximale 
+dispersiecapaciteit (Dispersiecap_m) van 100 m (lokaal transport via uitlopers 
+en kortafstands-zaadverspreiding).
 
 --------------------------------------------------------------------------------
 3. MODELAANNAMES EN AANDACHTSPUNTEN BIJ INTERPRETATIE
