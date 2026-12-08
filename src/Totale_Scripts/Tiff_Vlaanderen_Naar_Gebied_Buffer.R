@@ -7,7 +7,7 @@ library(dplyr)
 # --- CONFIGURATIE ---
 FORCE_OVERWRITE <- TRUE    # TRUE zodat alle bestanden met de nieuwe naam worden aangemaakt
 buffer_dist     <- 10000   # 10000 = 10 km (zet op 50000 voor 50 km)
-te_negeren_soorten <- c("blauwekiekendief") # Strip _wv hier niet nodig, gebeurt automatisch
+te_negeren_soorten <- NULL # Strip _wv hier niet nodig, gebeurt automatisch
 
 map_rasters <- here("data/output/Vlaanderen/Rasters_Soorten/01_Potentieel_Leefgebied")
 map_ids     <- here("data/output/Vlaanderen/Rasters_Soorten/00_ID_Rasters")

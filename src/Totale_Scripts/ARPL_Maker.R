@@ -27,7 +27,7 @@ gebieden_info <- list(
 )
 
 broedvogels_lijst <- c(
-  "blauwborst", "boomleeuwerik", "boompieper", "bruinekiekendief", "fluiter",
+  "blauwborst", "boomleeuwerik", "duinpieper", "bruinekiekendief", "fluiter",
   "grauweklauwier", "grutto", "ijsvogel", "kwak", "kwartelkoning", "matkop",
   "middelstebontespecht", "nachtegaal", "nachtzwaluw", "paapje", "porseleinhoen", 
   "roerdomp", "tapuit", "watersnip", "wespendief", "wielewaal", "woudaap", 
