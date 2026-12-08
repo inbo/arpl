@@ -57,6 +57,10 @@ PATHS <- list(
   huetzon             = here::here("data", "input", "Raster_Vlaanderen", "vlaanderen_huetzon_10m.tif"),
   lgp_landbouw        = here::here("data", "input", "Raster_Vlaanderen", "vlaanderen_lgp_gwscod_2025_10m.tif"),
   grb_wegen           = here::here("data", "input", "Raster_Vlaanderen", "GRB_Wegverbinding_at.tif"),
+  bosleeftijd         = here::here("data", "input", "Raster_Vlaanderen", "vlaanderen_bosleeftijd_10m.tif"),
+  helling_4gr         = here::here("data", "input", "Raster_Vlaanderen", "vliegend_hert_4gr_DTMVLII_10m_comp.tif"),
+  # Optioneel: zodra je de historische landgebruikskaart van Luc De Keersmaeker (Ferraris/Vandermaelen) inlaadt:
+  #hist_landgebruik    = here::here("data", "input", "Raster_Vlaanderen", "vlaanderen_hist_landgebruik_10m.tif"),
   
   # Uitvoermoppenµ
   dir_output = here::here("data", "output", "Vlaanderen", "Rasters_Soorten"),

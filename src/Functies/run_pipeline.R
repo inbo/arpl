@@ -85,11 +85,12 @@ prepareer_test_grid <- function(master_grid_full, studiegebied_input, buffer_m =
 #TEST_GEBIED <- NULL
 
 TEST_BUFFER_M    <- 0    # Ruime buffer van 5 km rond elk gebied (geen randeffecten), 0 voor vlaanderen uiteraard
-FORCE_OVERWRITE  <- TRUE
+FORCE_OVERWRITE  <- FALSE
 # TRUE bij eerste testrun zodat nieuwe codes/filters actief zijn (ook als de codes zijn aangepast)
 TEST_GEBIED <- NULL # NULL voor heel Vlaanderen
 
-soorten_selectie <- c("vliegendhert", "vermiljoenkever")
+soorten_selectie <- c("")
+
 # ==============================================================================
 
 # ------------------------------------------------------------------------------

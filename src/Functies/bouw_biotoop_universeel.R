@@ -1,7 +1,7 @@
 # ==============================================================================
 # bouw_biotoop_universeel.R
 # Universele data-gedreven motor voor alle ecologische archetypes (Geoptimaliseerd)
-# Vereist: hulpfuncties_biotoop.R (ingeladen via 00_global_setup.R)
+# Vereist: hulpfuncties (ingeladen via 00_global_setup.R)
 # ==============================================================================
 
 bouw_biotoop_universeel <- function(soort_naam, 
@@ -58,6 +58,7 @@ bouw_biotoop_universeel <- function(soort_naam,
   
   verwerkte_sporen <- list()
   cl_sporen        <- list()
+  pad_watervlakken <- get_path("watervlakken_raster", "watervlakken")
   
   # ----------------------------------------------------------------------------
   # STAP 2: VERWERKING PER TYPE (RIJ IN EXCEL)
@@ -81,19 +82,16 @@ bouw_biotoop_universeel <- function(soort_naam,
       next
     }
     
-    # --------------------------------------------------------------------------
-    # 2-weidevogel: Kritische weidevogels (Grutto) - volledig zelfstandig spoor
-    # --------------------------------------------------------------------------
-    is_weidevogel <- tolower(bestandsnaam) %in% c("grutto", "limosalimosa")
+    # ==========================================================================
+    # SECTIE 2.1: VOLLEDIG ZELFSTANDIGE SOORT-ARCHETYPES (eigen workflow + next)
+    # ==========================================================================
     
-    if (is_weidevogel) {
+    # --- A1. Kritische weidevogels (Grutto) ---
+    if (tolower(bestandsnaam) %in% c("grutto", "limosalimosa")) {
       if (huidig_spoor != "A") next
       if ("kern" %in% names(verwerkte_sporen)) next
       
       message("\n    🔹 Weidevogelmatrix-archetype uitvoeren (natte kern >= 10ha x open matrix in netwerk >= 25ha)...")
-      e <- terra::ext(master_grid)
-      region_str <- sprintf("%f,%f,%f,%f", e$xmin, e$xmax, e$ymin, e$ymax)
-      
       m_bebouw_100m <- maak_bebouwingsmasker(
         min_opp_ha = 10, buf_m = 100, afstand_cl_m = 100,
         ds_parquet = ds_parquet, master_grid = master_grid, paths = paths, force_overwrite = force_overwrite
@@ -103,7 +101,7 @@ bouw_biotoop_universeel <- function(soort_naam,
       if (file.exists(f_cache_bomen_max) && !force_overwrite) {
         r_bomen_direct <- terra::rast(f_cache_bomen_max)
       } else {
-        r_gr_src <- terra::rast(paths$groenkaart)
+        r_gr_src <- terra::crop(terra::rast(paths$groenkaart), terra::ext(master_grid))
         if (round(terra::res(r_gr_src)[1]) == 1) {
           r_gr_1m_bin    <- terra::ifel(!is.na(r_gr_src) & r_gr_src == 1, 1, 0)
           r_gr_10m       <- terra::aggregate(r_gr_1m_bin, fact = 10, fun = "max", na.rm = TRUE)
@@ -248,7 +246,7 @@ bouw_biotoop_universeel <- function(soort_naam,
     message(sprintf("\n    🔹 Verwerken van laag/spoor: %s (Spoor %s)...", tp_naam, huidig_spoor))
     r_huidig <- if (tp_naam %in% names(lagen_ruw)) lagen_ruw[[tp_naam]] else (master_grid * NA_real_)
     
-    # 2-fusie: Types binnen hetzelfde spoor sommatief fuseren
+    # --- A2. Sommatieve fusie van deeltypes binnen hetzelfde spoor ---
     zelfde_spoor_types <- params_gesorteerd %>% 
       dplyr::filter(Spoor == huidig_spoor & 
                       !is.na(MinPatch_ha) & 
@@ -270,50 +268,7 @@ bouw_biotoop_universeel <- function(soort_naam,
       next
     }
     
-    # 2-poelamfibie-kleinwater: kleine watervlakken (<= 0.40 ha op 5m) voor poelamfibieën + Boomkikker 500m koppeling
-    pad_watervlakken <- get_path("watervlakken_raster", "watervlakken")
-    
-    if (tolower(bestandsnaam) %in% c("boomkikker", "hylaarborea", "heikikker", "ranaarvalis",
-                                     "kamsalamander", "trituruscristatus", "knoflookpad", "pelobatesfuscus",
-                                     "poelkikker", "pelophylaxlessonae", "rugstreeppad", "epidaleacalamita",
-                                     "bufocalamita", "vroedmeesterpad", "alytesobstetricans") &&
-        huidig_spoor == "A" && !is.null(pad_watervlakken)) {
-      message("       -> Amfibie-specifiek: kleine watervlakken (<= 0.40 ha op 5m) toevoegen...")
-      f_wv_al <- hulp_align_gdal(pad_watervlakken, master_grid)
-      r_wv    <- terra::rast(f_wv_al)
-      m_wv    <- terra::ifel(!is.na(r_wv) & r_wv > 0, r_wv, NA_real_)
-      unlink(f_wv_al); rm(r_wv)
-      
-      if (!is_leeg(m_wv)) {
-        res_wv_all <- cluster_filter_universeel(m_wv, m_wv, min_opp_ha = 0, afstand_m = 5, werkelijk = TRUE)
-        cl_wv      <- res_wv_all$clusters
-        df_wv      <- terra::zonal(m_wv, cl_wv, fun = "sum", na.rm = TRUE)
-        ok_wv_ids  <- df_wv[df_wv[, 2] * 0.01 <= 0.40, 1]
-        if (length(ok_wv_ids) > 0) {
-          m_wv_klein <- terra::mask(m_wv, cl_wv %in% as.integer(ok_wv_ids))
-          r_huidig   <- voeg_toe_geclamped(r_huidig, m_wv_klein)
-          rm(m_wv_klein)
-        }
-        rm(res_wv_all, cl_wv, df_wv)
-      }
-      rm(m_wv)
-    }
-    
-    if (tolower(bestandsnaam) %in% c("boomkikker", "hylaarborea") &&
-        huidig_spoor == "B" && "landbiotoop_hms" %in% names(lagen_ruw) && "landbiotoop_k" %in% names(lagen_ruw)) {
-      message("       -> Boomkikker-specifiek: struweel (k) en kruidenlaag (hms) wederzijds koppelen binnen 500 m...")
-      res_bk500 <- hulp_wederzijdse_koppeling(
-        laag_a = lagen_ruw[["landbiotoop_hms"]], laag_b = lagen_ruw[["landbiotoop_k"]],
-        dist_a_m = 500, dist_b_m = 500, master_grid = master_grid
-      )
-      r_huidig <- voeg_toe_geclamped(res_bk500$laag_a_gekoppeld, res_bk500$laag_b_gekoppeld)
-      rm(res_bk500)
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2-visdief: 3-delige splitsing Hoog potentieel (kust + brede Schelde >= 350m t.h.v. Antwerpen)
-    #            vs. Laag potentieel (binnenwateren binnenland + smallere Schelde t.e.m. Gent) vs. Foerageer
-    # --------------------------------------------------------------------------
+    # --- A3. Visdief (3-delige splitsing: Hoog potentieel / Laag potentieel / Foerageer) ---
     if (tolower(bestandsnaam) %in% c("visdief", "sternahirundo")) {
       if (huidig_spoor != "A") next
       if ("voortplanting_optimaal" %in% names(verwerkte_sporen)) next
@@ -321,8 +276,7 @@ bouw_biotoop_universeel <- function(soort_naam,
       schelde_breedte_m <- 350
       message(sprintf("       -> Visdief-archetype uitvoeren (Hoog potentieel: kustregio + Schelde >= %dm t.h.v. Antwerpen | Laag potentieel: binnenwateren binnenland + Schelde stroomopwaarts)...", schelde_breedte_m))
       
-      # 0. Totaalmasker Zeeschelde (Huet Rg/Rzg + BWK 1130)
-      r_schelde_totaal <- vul_raster_vanuit_parquet(ds_parquet, c("1130"), master_grid, waarde_vast = 1)
+      r_schelde_totaal <- vul_raster_vanuit_parquet(ds_parquet = ds_parquet, codes_bevat = c("1130"), master_grid = master_grid, waarde_vast = 1)
       if (!is.null(paths$huetzon) && file.exists(paths$huetzon)) {
         m_huet_sch       <- haal_categorisch_masker(paths$huetzon, c("Rg", "Rzg"), master_grid, paths$dir_cache, "huet")
         r_schelde_totaal <- voeg_toe_geclamped(r_schelde_totaal, m_huet_sch)
@@ -330,7 +284,6 @@ bouw_biotoop_universeel <- function(soort_naam,
       }
       m_schelde_all <- if (!is_leeg(r_schelde_totaal)) terra::ifel(!is.na(r_schelde_totaal) & r_schelde_totaal > 0, 1L, NA_integer_) else (master_grid * NA_integer_)
       
-      # 1. Ruwe terrestrische voortplantingslaag schonen met not_openwater + Zeeschelde uitsluiten
       r_vp_terr <- if ("voortplanting" %in% names(lagen_ruw)) lagen_ruw[["voortplanting"]] else (master_grid * NA_real_)
       if ("not_openwater" %in% names(lagen_ruw) && !is_leeg(lagen_ruw[["not_openwater"]])) {
         r_neg_ow  <- terra::ifel(is.na(lagen_ruw[["not_openwater"]]), 0, lagen_ruw[["not_openwater"]])
@@ -341,7 +294,6 @@ bouw_biotoop_universeel <- function(soort_naam,
         r_vp_terr <- terra::mask(r_vp_terr, m_schelde_all, inverse = TRUE)
       }
       
-      # 2. Kustregio & stilstaande binnenwateren (>= 20m breed, >= 100 m², excl. Zeeschelde)
       m_kustregio <- maak_kustregio_masker(5000, ds_parquet, master_grid, paths, force_overwrite)
       r_wv_comb   <- haal_stilstaande_watervlakken(20, 100, master_grid, paths, force_overwrite)
       if (!is_leeg(r_wv_comb) && !is_leeg(m_schelde_all)) {
@@ -352,7 +304,7 @@ bouw_biotoop_universeel <- function(soort_naam,
       r_wv_kust_ok <- master_grid * NA_real_
       r_wv_bin_ok  <- master_grid * NA_real_
       if (!is_leeg(r_wv_comb)) {
-        cl_wv <- clump_fast(terra::ifel(!is.na(r_wv_comb) & r_wv_comb > 0, 1L, NA_integer_), diag = TRUE, titel = "cl_visdief_wv")
+        cl_wv       <- clump_fast(terra::ifel(!is.na(r_wv_comb) & r_wv_comb > 0, 1L, NA_integer_), diag = TRUE, titel = "cl_visdief_wv")
         opp_tbl     <- terra::zonal(r_wv_comb, cl_wv, fun = "sum", na.rm = TRUE)
         geldige_ids <- opp_tbl[opp_tbl[, 2] * 100 >= 100, 1]
         if (length(geldige_ids) > 0) {
@@ -367,7 +319,6 @@ bouw_biotoop_universeel <- function(soort_naam,
       }
       rm(r_wv_comb, m_kustregio)
       
-      # 3. Zeeschelde opsplitsen t.h.v. Antwerpen (>= 350m én Y >= 212000 = HOOG potentieel; rest t.e.m. Gent = LAAG potentieel)
       r_schelde_hoog <- master_grid * NA_real_
       r_schelde_laag <- master_grid * NA_real_
       if (!is_leeg(r_schelde_totaal)) {
@@ -430,17 +381,25 @@ bouw_biotoop_universeel <- function(soort_naam,
       next
     }
     
-    # --------------------------------------------------------------------------
-    # 2-zilvermeeuw-wv: Hoog potentieel (kustzone + kustlandbouw) vs. Lager potentieel (binnenlandse wateren)
-    # --------------------------------------------------------------------------
+    # --- A4. Zilvermeeuw_wv (Hoog potentieel kustzone incl. strand, strandhoofden & Voorhaven Zeebrugge vs. Lager potentieel binnenland) ---
     if (tolower(bestandsnaam) %in% c("zilvermeeuw_wv", "larusargentatus_wv")) {
       if (huidig_spoor != "A") next
       if ("rust_optimaal" %in% names(verwerkte_sporen)) next
       
-      kust_m <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "Kust_Buffer_m", NA)), 5000))
-      message(sprintf("       -> Zilvermeeuw (_wv) archetype uitvoeren (Hoog potentieel: kustzone <= %dm | Lager potentieel: binnenlandse wateroppervlakken)...", as.integer(kust_m)))
+      kust_m <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "Kust_Buffer_m", NA)), 2000))
+      message(sprintf("       -> Zilvermeeuw (_wv) archetype uitvoeren (Hoog potentieel: kustzone <= %dm incl. strand, strandhoofden & Voorhaven Zeebrugge | Lager potentieel: binnenlandse wateren)...", as.integer(kust_m)))
       
-      m_kust      <- maak_kustregio_masker(kust_m, ds_parquet, master_grid, paths, force_overwrite)
+      # 1. Kustzone strikt vanaf Noordzee ('zee', '1110') zodat strand, strandhoofden en Voorhaven Zeebrugge binnen vallen
+      r_zee_zm <- vul_raster_vanuit_parquet(
+        ds_parquet  = ds_parquet,
+        codes_bevat = c("zee", "1110"),
+        master_grid = master_grid,
+        waarde_vast = 1
+      )
+      m_kust <- maak_nabijheidsmasker(r_zee_zm, kust_m, master_grid)
+      rm(r_zee_zm)
+      
+      # 2. Waterlaag (BWK rust + Huet + stilstaande watervlakken)
       r_water_raw <- if ("rust" %in% names(lagen_ruw)) lagen_ruw[["rust"]] else (master_grid * NA_real_)
       if (!is.null(paths$huetzon) && file.exists(paths$huetzon)) {
         m_huet_w    <- haal_categorisch_masker(paths$huetzon, c("O2zout", "Rg", "Rzg"), master_grid, paths$dir_cache, "huet")
@@ -450,15 +409,30 @@ bouw_biotoop_universeel <- function(soort_naam,
       r_water_raw <- voeg_toe_geclamped(r_water_raw, r_wv_comb)
       rm(r_wv_comb); gc()
       
+      # 3. Kuststructuren & Voorhaven Zeebrugge (havenbekkens gh/wat, droog strand ss/sd/sl/1140, strandhoofden & havendammen uv/ui/uk/ud/ku/kz)
+      r_kust_infra <- vul_raster_vanuit_parquet(
+        ds_parquet  = ds_parquet,
+        codes_bevat = c("wat", "ss", "sd", "sl", "1140", "uv", "ui", "uk", "ud", "ku", "kz"),
+        master_grid = master_grid,
+        waarde_vast = 1
+      )
+      
       r_lb_raw  <- if ("foerageer" %in% names(lagen_ruw)) lagen_ruw[["foerageer"]] else (master_grid * NA_real_)
-      r_opt_raw <- terra::mask(r_water_raw, m_kust)
+      r_opt_raw <- terra::mask(voeg_toe_geclamped(r_water_raw, r_kust_infra), m_kust)
       if (!is_leeg(r_lb_raw) && !is_leeg(m_kust)) {
         r_opt_raw <- voeg_toe_geclamped(r_opt_raw, terra::mask(r_lb_raw, m_kust))
       }
-      r_sub_raw <- terra::mask(r_water_raw, m_kust, inverse = TRUE)
-      rm(r_water_raw, m_kust); gc()
       
-      r_opt_cl  <- cluster_filter_universeel(r_opt_raw, r_opt_raw, min_opp_ha = 5.0, afstand_m = 50, werkelijk = TRUE)$raster
+      # Binnenland (Lager potentieel): strikt wateroppervlakken, ZONDER strand/haveninfrastructuur
+      r_water_binnen <- if (!is_leeg(r_kust_infra)) {
+        terra::mask(r_water_raw, terra::ifel(!is.na(r_kust_infra) & r_kust_infra > 0, 1L, NA_integer_), inverse = TRUE)
+      } else {
+        r_water_raw
+      }
+      r_sub_raw <- terra::mask(r_water_binnen, m_kust, inverse = TRUE)
+      rm(r_water_raw, r_kust_infra, r_water_binnen, m_kust); gc()
+      
+      r_opt_cl  <- cluster_filter_universeel(r_opt_raw, r_opt_raw, min_opp_ha = 2.0, afstand_m = 50, werkelijk = TRUE)$raster
       r_sub_cl  <- cluster_filter_universeel(r_sub_raw, r_sub_raw, min_opp_ha = 5.0, afstand_m = 50, werkelijk = TRUE)$raster
       r_foer_cl <- cluster_filter_universeel(r_lb_raw,  r_lb_raw,  min_opp_ha = 2.0, afstand_m = 50, werkelijk = TRUE)$raster
       rm(r_opt_raw, r_sub_raw, r_lb_raw)
@@ -485,729 +459,102 @@ bouw_biotoop_universeel <- function(soort_naam,
       next
     }
     
-    # --------------------------------------------------------------------------
-    # 2-lgp-basis: Basislaag vanuit LGP-teelten indien BWK leeg is
-    # --------------------------------------------------------------------------
-    lgp_als_basis <- FALSE
-    if (is_leeg(r_huidig) && !is.na(get_param(rij, "LGP_Gewascodes", NA))) {
-      lgp_str       <- sub("^\\+\\s*", "", trimws(as.character(get_param(rij, "LGP_Gewascodes", NA))))
-      codes_v       <- strsplit(lgp_str, "[,; ]+")[[1]]
-      message(sprintf("       -> Basislaag initialiseren vanuit LGP-teelten (%s)...", paste(codes_v, collapse = ", ")))
-      r_huidig      <- haal_categorisch_masker(paths$lgp_landbouw, codes_v, master_grid, paths$dir_cache, "lgp")
-      lgp_als_basis <- TRUE
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2-water: GRB waternabijheid
-    # --------------------------------------------------------------------------
-    if (isTRUE(as.logical(get_param(rij, "Gebruik_GRB_Water", FALSE)))) {
-      water_dist_m <- as.numeric(get_param(rij, "Water_Afstand_m", NA))
-      if (!is.na(water_dist_m) && water_dist_m > 0 && !is.null(paths$grb_water) && file.exists(paths$grb_water)) {
-        message(sprintf("       -> Afstandsfilter tot open water (<= %dm)...", as.integer(water_dist_m)))
-        f_grb_al  <- hulp_align_gdal(paths$grb_water, master_grid)
-        r_grb     <- terra::rast(f_grb_al)
-        r_grb_bin <- terra::ifel(!is.na(r_grb) & r_grb > 0, 1, NA)
-        unlink(f_grb_al); rm(r_grb)
-        
-        r_wat_tot   <- if ("water_bwk" %in% names(lagen_ruw)) voeg_toe_geclamped(r_grb_bin, lagen_ruw[["water_bwk"]]) else r_grb_bin
-        m_water_buf <- maak_nabijheidsmasker(r_wat_tot, water_dist_m, master_grid)
-        rm(r_grb_bin, r_wat_tot)
-        
-        r_huidig <- terra::mask(r_huidig, m_water_buf)
-        rm(m_water_buf)
-        message(sprintf("       📊 Na waternabijheidsfilter (<= %dm): %.2f ha", as.integer(water_dist_m), calc_ha_exact(r_huidig)))
-      }
-    }
-    
-    if (grepl("waterbiotoop_bwk1", tolower(tp_naam))) {
-      r_huidig <- terra::ifel(!is.na(r_huidig) & r_huidig >= 0.20, r_huidig, NA_real_)
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2-akker: Akker-exclusie
-    # --------------------------------------------------------------------------
-    if (isTRUE(as.logical(get_param(rij, "Filter_Akker", FALSE)))) {
-      message("       -> Akker-exclusie toepassen (^b codes uitsluiten)...")
-      r_akker_bin <- vul_raster_vanuit_parquet(ds_parquet, codes_bevat = "b", master_grid = master_grid, waarde_vast = 1)
-      if (!is_leeg(r_akker_bin)) r_huidig <- terra::mask(r_huidig, r_akker_bin, inverse = TRUE)
-      rm(r_akker_bin)
-      message(sprintf("       📊 Na akker-exclusie: %.2f ha", calc_ha_exact(r_huidig)))
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2A. Aftrek negatieve types (not_<Type>, uitsluiting, openwater, terril)
-    # --------------------------------------------------------------------------
-    types_not <- params_soort %>%
-      dplyr::filter(grepl("^not_", tolower(trimws(Type))) | 
-                      grepl("_notbwk$", tolower(trimws(Type))) | 
-                      (tolower(trimws(Type)) %in% c("openwater", "terril", "uitsluiting") & is.na(MinPatch_ha))) %>%
-      dplyr::pull(Type)
-    
-    not_matches <- types_not[
-      tolower(types_not) == paste0("not_", tolower(tp_naam)) |
-        tolower(types_not) == gsub("_bwk1$", "_notbwk", tolower(tp_naam)) |
-        (tolower(tp_naam) %in% c("voortplanting0", "voortplanting") & tolower(types_not) == "not_eikenbos") |
-        (params_soort$Spoor[params_soort$Type %in% types_not] == huidig_spoor)
-    ]
-    
-    r_uitsl_totaal <- NULL
-    if (length(not_matches) > 0) {
-      for (neg_tp in unique(not_matches)) {
-        if (neg_tp %in% names(lagen_ruw) && !is_leeg(lagen_ruw[[neg_tp]])) {
-          message(sprintf("       -> Aftrek negatief type '%s' van '%s'...", neg_tp, tp_naam))
-          r_neg          <- terra::ifel(is.na(lagen_ruw[[neg_tp]]), 0, lagen_ruw[[neg_tp]])
-          r_uitsl_totaal <- voeg_toe_geclamped(r_uitsl_totaal, r_neg)
-          r_huidig       <- terra::ifel(terra::clamp(r_huidig - r_neg, 0, 1.0) > 0, terra::clamp(r_huidig - r_neg, 0, 1.0), NA_real_)
-          rm(r_neg)
-        }
-      }
-    }
-    
-    # Vermiljoenkever-specifiek: gladde beukenbossen (fa, fb, fe, fs) ook uitsluiten
-    if (tolower(bestandsnaam) %in% c("vermiljoenkever", "cucujuscinnaberinus") && tolower(trimws(tp_naam)) == "voortplanting") {
-      r_beuk <- vul_raster_vanuit_parquet(ds_parquet, c("fa", "fb", "fe", "fs"), master_grid, waarde_vast = 1)
-      if (!is_leeg(r_beuk)) {
-        r_b_neg        <- terra::ifel(is.na(r_beuk), 0, r_beuk)
-        r_uitsl_totaal <- voeg_toe_geclamped(r_uitsl_totaal, r_b_neg)
-        r_huidig       <- terra::ifel(terra::clamp(r_huidig - r_b_neg, 0, 1.0) > 0, terra::clamp(r_huidig - r_b_neg, 0, 1.0), NA_real_)
-        rm(r_b_neg)
-      }
-      rm(r_beuk)
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2B. Externe watervlakken
-    # --------------------------------------------------------------------------
-    if (isTRUE(as.logical(get_param(rij, "Gebruik_Watervlakken_Shp", FALSE))) && !is.null(pad_watervlakken)) {
-      message("       -> Externe watervlakken toevoegen...")
-      f_wv_al  <- hulp_align_gdal(pad_watervlakken, master_grid)
-      r_wv     <- terra::rast(f_wv_al)
-      r_wv_bin <- terra::ifel(!is.na(r_wv) & r_wv > 0, 1.0, NA_real_)
-      unlink(f_wv_al); rm(r_wv)
-      if (!is.null(r_uitsl_totaal) && !is_leeg(r_uitsl_totaal)) {
-        r_wv_bin <- terra::ifel(terra::clamp(r_wv_bin - r_uitsl_totaal, 0, 1.0) > 0, terra::clamp(r_wv_bin - r_uitsl_totaal, 0, 1.0), NA_real_)
-      }
-      r_huidig <- voeg_toe_geclamped(r_huidig, r_wv_bin)
-      rm(r_wv_bin)
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2C. Huet-waterlopen (direct toevoegen indien Huet_Afstand_m niet gezet is)
-    # --------------------------------------------------------------------------
-    huet_dist_m <- as.numeric(get_param(rij, "Huet_Afstand_m", NA))
-    if (isTRUE(as.logical(get_param(rij, "Gebruik_Huetzones", FALSE))) && (is.na(huet_dist_m) || huet_dist_m <= 0)) {
-      huet_lbls <- get_param(rij, "Huet_Labels", NA)
-      if (!is.na(huet_lbls) && !is.null(paths$huetzon) && file.exists(paths$huetzon)) {
-        huet_str <- tolower(trimws(as.character(huet_lbls)))
-        if (huet_str %in% c("alle", "all", ">=1", ">= 1")) {
-          message("       -> Alle Huet-waterloopvakken toevoegen (waarde >= 1)...")
-          f_huet_al <- hulp_align_gdal(paths$huetzon, master_grid)
-          r_huet    <- terra::rast(f_huet_al)
-          m_huet    <- terra::ifel(!is.na(r_huet) & r_huet >= 1, 1.0, NA_real_)
-          unlink(f_huet_al); rm(r_huet)
-          r_huidig  <- voeg_toe_geclamped(r_huidig, m_huet); rm(m_huet)
-        } else {
-          codes_v  <- strsplit(as.character(huet_lbls), "[,; ]+")[[1]]
-          message(sprintf("       -> Huet-waterlopen toevoegen (%s)...", paste(codes_v, collapse = ", ")))
-          m_huet   <- haal_categorisch_masker(paths$huetzon, codes_v, master_grid, paths$dir_cache, "huet")
-          r_huidig <- voeg_toe_geclamped(r_huidig, m_huet); rm(m_huet)
-        }
-      }
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2C-bis. Maas toevoegen
-    # --------------------------------------------------------------------------
-    if (isTRUE(as.logical(get_param(rij, "Gebruik_Maas", FALSE))) && !is.null(paths$maas) && file.exists(paths$maas)) {
-      message("       -> Maas toevoegen aan watercomplex...")
-      is_vector <- grepl("\\.(shp|gpkg|geojson)$", paths$maas, ignore.case = TRUE)
-      if (is_vector) {
-        f_maas_rast <- tempfile(fileext = ".tif")
-        e <- terra::ext(master_grid)
-        qgisprocess::qgis_run_algorithm(
-          "gdal:rasterize", INPUT = paths$maas, BURN = 1, UNITS = 1, WIDTH = 10, HEIGHT = 10,
-          EXTENT = sprintf("%f,%f,%f,%f", e$xmin, e$xmax, e$ymin, e$ymax),
-          NODATA = 255, DATA_TYPE = 0, INIT = 255, OUTPUT = f_maas_rast, .quiet = TRUE
+    # --- A4b. Kuststerns: Dwergstern & Grote stern (strikt kustlijn <= 1800m: IJzermonding/Ganzepoot + Spuikom + kustzee) ---
+    if (tolower(bestandsnaam) %in% c("dwergstern", "sternulaalbifrons", "grotestern", "thalasseussandvicensis")) {
+      if (huidig_spoor != "A") next
+      if ("voortplanting" %in% names(verwerkte_sporen)) next
+      
+      kust_m   <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "Kust_Buffer_m", NA)), 1800))
+      wed_m    <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "Wederzijdse_Afstand_m", NA)), 5000))
+      min_c_ha <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "MinComplex_ha", NA)), 20.0))
+      
+      message(sprintf("       -> Kuststern-archetype uitvoeren (strikt <= %dm vanaf 'zee'/'1110': IJzermonding/Ganzepoot + Spuikom + kustzee; geen binnenland)...", as.integer(kust_m)))
+      
+      # 1. Strikt mariene kustlijn ('zee', '1110') + basisbuffer (1800m) + volledige Spuikom (begrensd op max. 3000m van zee)
+      r_zee_lijn    <- vul_raster_vanuit_parquet(ds_parquet = ds_parquet, codes_bevat = c("zee", "1110"), master_grid = master_grid, waarde_vast = 1)
+      m_kust_basis  <- maak_nabijheidsmasker(r_zee_lijn, kust_m, master_grid)
+      m_kust_max    <- maak_nabijheidsmasker(r_zee_lijn, 3000, master_grid)
+      
+      r_wv_alle     <- haal_stilstaande_watervlakken(20, 100, master_grid, paths, force_overwrite)
+      r_wv_binnen   <- terra::mask(r_wv_alle, m_kust_basis)
+      if (!is_leeg(r_wv_binnen)) {
+        # Buffer van 50m rond aangesloten watervlakken (volledige Spuikom), begrensd tot max. 3000m van zee
+        m_wv_heel     <- maak_nabijheidsmasker(
+          terra::mask(r_wv_alle, maak_nabijheidsmasker(r_wv_binnen, 1000, master_grid)),
+          50, master_grid
         )
-        r_maas_raw <- terra::rast(f_maas_rast)
-        r_maas_ok  <- terra::ifel(!is.na(r_maas_raw) & r_maas_raw == 1, 1.0, NA_real_)
-        unlink(f_maas_rast); rm(r_maas_raw)
+        m_wv_heel     <- terra::mask(m_wv_heel, m_kust_max)
+        m_kust_strikt <- voeg_toe_geclamped(m_kust_basis, m_wv_heel)
+        rm(m_wv_heel)
       } else {
-        f_maas_al  <- hulp_align_gdal(paths$maas, master_grid)
-        r_maas_raw <- terra::rast(f_maas_al)
-        r_maas_ok  <- terra::ifel(!is.na(r_maas_raw) & r_maas_raw >= 1, 1.0, NA_real_)
-        unlink(f_maas_al); rm(r_maas_raw)
+        m_kust_strikt <- m_kust_basis
       }
-      if (!is.null(r_uitsl_totaal) && !is_leeg(r_uitsl_totaal)) {
-        r_maas_ok <- terra::ifel(terra::clamp(r_maas_ok - r_uitsl_totaal, 0, 1.0) > 0, terra::clamp(r_maas_ok - r_uitsl_totaal, 0, 1.0), NA_real_)
-      }
-      r_huidig <- voeg_toe_geclamped(r_huidig, r_maas_ok)
-      rm(r_maas_ok)
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2C-ter. VHA-waterlopen (cat. 0, 1, 2) toevoegen via Excel-kolom 'Gebruik_VHA'
-    # --------------------------------------------------------------------------
-    if (isTRUE(as.logical(get_param(rij, "Gebruik_VHA", FALSE)))) {
-      pad_vha <- get_path("vha_waterlopen")
-      if (!is.null(pad_vha)) {
-        message("       -> VHA-waterlopen (cat. 0, 1, 2) toevoegen...")
-        f_vha_al <- hulp_align_gdal(pad_vha, master_grid)
-        r_vha    <- terra::rast(f_vha_al)
-        m_vha    <- terra::ifel(!is.na(r_vha) & r_vha > 0, r_vha, NA_real_)
-        unlink(f_vha_al); rm(r_vha)
-        r_huidig <- voeg_toe_geclamped(r_huidig, m_vha)
-        
-        # Bever-specifiek: watervlakken > 1000 m² binnen 500 m van VHA (geheugenveilig via clump_fast)
-        if (tolower(bestandsnaam) %in% c("europesebever", "castorfiber") &&
-            !is.null(pad_watervlakken) && file.exists(pad_watervlakken) && !is_leeg(m_vha)) {
-          message("       -> Bever-specifiek: watervlakken > 1000 m² binnen 500 m van VHA zoeken...")
-          f_wv_al <- hulp_align_gdal(pad_watervlakken, master_grid)
-          r_wv    <- terra::rast(f_wv_al)
-          m_wv    <- terra::ifel(!is.na(r_wv) & r_wv > 0, r_wv, NA_real_)
-          unlink(f_wv_al); rm(r_wv)
-          
-          if (!is_leeg(m_wv)) {
-            m_buf500    <- maak_nabijheidsmasker(m_vha, 500, master_grid)
-            r_clumps    <- clump_fast(terra::ifel(!is.na(m_wv), 1L, NA_integer_), diag = TRUE, titel = "cl_bever_wv")
-            opp_tbl     <- terra::zonal(m_wv, r_clumps, fun = "sum", na.rm = TRUE)
-            geldige_ids <- opp_tbl[opp_tbl[, 2] * 100 > 1000, 1]
-            
-            if (length(geldige_ids) > 0) {
-              r_wv_groot     <- terra::ifel(r_clumps %in% as.integer(geldige_ids), r_clumps, NA_integer_)
-              ids_binnen_500 <- unique(na.omit(as.vector(terra::values(terra::mask(r_wv_groot, m_buf500)))))
-              if (length(ids_binnen_500) > 0) {
-                m_wv_ok  <- terra::ifel(r_clumps %in% as.integer(ids_binnen_500), m_wv, NA_real_)
-                r_huidig <- voeg_toe_geclamped(r_huidig, m_wv_ok)
-                rm(m_wv_ok)
-              }
-              rm(r_wv_groot)
-            }
-            unlink(attr(r_clumps, "tmp_file"))
-            rm(r_clumps, m_buf500, opp_tbl)
-          }
-          rm(m_wv)
-        }
-        rm(m_vha)
-        message(sprintf("       📊 Na toevoegen VHA-hydrografie: %.2f ha", calc_ha_exact(r_huidig)))
-      }
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2C-oever: Zelfstandige oeverlijnanalyse
-    # --------------------------------------------------------------------------
-    min_oever_l <- as.numeric(dplyr::coalesce(
-      as.numeric(get_param(rij, "Min_Rand_Lengte_m", NA)),
-      as.numeric(get_param(rij, "Min_Oever_Lengte_m", NA)), 0
-    ))
-    oever_zoom_m <- as.numeric(dplyr::coalesce(
-      as.numeric(get_param(rij, "Randzone_Diepte_m", NA)),
-      as.numeric(get_param(rij, "Grens_Afstand_m", NA)), 20
-    ))
-    
-    if (!is.na(min_oever_l) && min_oever_l > 0 && is.na(get_param(rij, "Grens_Met_Type", NA)) && 
-        !is.null(paths$watervlakken_raster) && file.exists(paths$watervlakken_raster)) {
+      rm(m_kust_basis, m_kust_max, r_wv_alle, r_wv_binnen); gc()
       
-      message(sprintf("       -> Oeveranalyse: Watergrenzen isoleren en toetsen op >= %dm lengte...", as.integer(min_oever_l)))
-      f_cache_oevers <- file.path(paths$dir_cache, sprintf("oevers_gevalideerd_%dm.tif", as.integer(min_oever_l)))
+      # 2. Broedgebied (Spoor A): BWK voortplanting + kustwatervlakken (Spuikom/IJzermonding) binnen <= 1800m, excl. open zee
+      r_vp_raw <- if ("voortplanting" %in% names(lagen_ruw)) lagen_ruw[["voortplanting"]] else (master_grid * NA_real_)
+      if ("not_openwater" %in% names(lagen_ruw) && !is_leeg(lagen_ruw[["not_openwater"]])) {
+        r_neg_ow <- terra::ifel(is.na(lagen_ruw[["not_openwater"]]), 0, lagen_ruw[["not_openwater"]])
+        r_vp_raw <- terra::ifel(terra::clamp(r_vp_raw - r_neg_ow, 0, 1.0) > 0, terra::clamp(r_vp_raw - r_neg_ow, 0, 1.0), NA_real_)
+        rm(r_neg_ow)
+      }
+      r_wv_kust <- haal_stilstaande_watervlakken(20, 100, master_grid, paths, force_overwrite)
+      r_vp_raw  <- voeg_toe_geclamped(r_vp_raw, r_wv_kust)
+      rm(r_wv_kust)
       
-      if (file.exists(f_cache_oevers) && !force_overwrite) {
-        r_oever_ok <- terra::rast(f_cache_oevers)
+      r_vp_kust <- terra::mask(r_vp_raw, m_kust_strikt)
+      if (!is_leeg(r_zee_lijn)) {
+        r_vp_kust <- terra::mask(r_vp_kust, terra::ifel(!is.na(r_zee_lijn) & r_zee_lijn > 0, 1L, NA_integer_), inverse = TRUE)
+      }
+      rm(r_vp_raw)
+      
+      # 3. Foerageergebied (Spoor B): Noordzee ('zee', '1110', '1140') + O2zout binnen <= 1800m (0 binnenland!)
+      r_foer_raw <- if ("foerageer" %in% names(lagen_ruw)) lagen_ruw[["foerageer"]] else (master_grid * NA_real_)
+      r_zee_foer <- vul_raster_vanuit_parquet(ds_parquet = ds_parquet, codes_bevat = c("zee", "1110", "1140"), master_grid = master_grid, waarde_vast = 1)
+      r_foer_raw <- voeg_toe_geclamped(r_foer_raw, r_zee_foer)
+      if (!is.null(paths$huetzon) && file.exists(paths$huetzon)) {
+        m_huet_zout <- haal_categorisch_masker(paths$huetzon, c("O2zout"), master_grid, paths$dir_cache, "huet")
+        r_foer_raw  <- voeg_toe_geclamped(r_foer_raw, m_huet_zout)
+        rm(m_huet_zout)
+      }
+      r_foer_kust <- terra::mask(r_foer_raw, m_kust_strikt)
+      rm(r_foer_raw, r_zee_lijn, r_zee_foer, m_kust_strikt); gc()
+      
+      # 4. Clustering & wederzijdse koppeling
+      r_vp_cl   <- cluster_filter_universeel(r_vp_kust,   r_vp_kust,   min_opp_ha = 1.0, afstand_m = 50, werkelijk = TRUE)$raster
+      r_foer_cl <- cluster_filter_universeel(r_foer_kust, r_foer_kust, min_opp_ha = 1.0, afstand_m = 50, werkelijk = TRUE)$raster
+      rm(r_vp_kust, r_foer_kust)
+      
+      if (!is_leeg(r_vp_cl) && !is_leeg(r_foer_cl)) {
+        res_wed     <- hulp_wederzijdse_koppeling(r_vp_cl, r_foer_cl, dist_a_m = wed_m, dist_b_m = wed_m, master_grid = master_grid)
+        vp_finaal   <- res_wed$laag_a_gekoppeld
+        foer_finaal <- res_wed$laag_b_gekoppeld
+        rm(res_wed)
       } else {
-        f_wv_al   <- hulp_align_gdal(paths$watervlakken_raster, master_grid)
-        r_wv      <- terra::rast(f_wv_al)
-        r_w       <- terra::ifel(!is.na(r_wv) & r_wv > 0, 1, 0)
-        r_l       <- terra::ifel(is.na(r_wv) | r_wv == 0, 1, 0)
-        unlink(f_wv_al); rm(r_wv)
-        
-        f_b1 <- tempfile(fileext = ".tif"); f_b2 <- tempfile(fileext = ".tif")
-        bnd_w <- terra::boundaries(r_w, classes = FALSE, inner = TRUE, filename = f_b1, overwrite = TRUE)
-        bnd_l <- terra::boundaries(r_l, classes = FALSE, inner = TRUE, filename = f_b2, overwrite = TRUE)
-        r_oev_raw <- terra::ifel((bnd_w == 1 | bnd_l == 1), 1, NA)
-        unlink(c(f_b1, f_b2)); rm(r_w, r_l, bnd_w, bnd_l)
-        
-        mask_oev25  <- maak_nabijheidsmasker(r_oev_raw, 25, master_grid)
-        cl_oevers   <- clump_fast(mask_oev25, diag = FALSE, titel = "cl_oevers"); rm(mask_oev25)
-        cl_oev_only <- terra::mask(cl_oevers, r_oev_raw)
-        unlink(attr(cl_oevers, "tmp_file")); rm(r_oev_raw, cl_oevers)
-        
-        min_pixels_oever <- ceiling(min_oever_l / 10)
-        dt_oev <- data.table::as.data.table(terra::freq(cl_oev_only)); setnames(dt_oev, c("layer", "ID", "count"))
-        valide_oev_ids <- dt_oev[!is.na(ID) & ID > 0 & count >= min_pixels_oever, ID]; rm(dt_oev)
-        
-        r_oever_ok <- if (length(valide_oev_ids) > 0) terra::ifel(cl_oev_only %in% as.integer(valide_oev_ids), 1, NA) else (master_grid * NA_real_)
-        rm(cl_oev_only)
-        terra::writeRaster(r_oever_ok, f_cache_oevers, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+        vp_finaal   <- master_grid * NA_real_
+        foer_finaal <- master_grid * NA_real_
+      }
+      rm(r_vp_cl, r_foer_cl)
+      
+      r_comb <- voeg_toe_geclamped(vp_finaal, foer_finaal)
+      if (!is_leeg(r_comb) && min_c_ha > 0) {
+        r_comb      <- cluster_filter_universeel(r_comb, r_comb, min_opp_ha = min_c_ha, afstand_m = 50, werkelijk = TRUE)$raster
+        vp_finaal   <- terra::mask(vp_finaal, r_comb)
+        foer_finaal <- terra::mask(foer_finaal, r_comb)
       }
       
-      if (!is_leeg(r_oever_ok)) {
-        mask_zone20 <- maak_nabijheidsmasker(r_oever_ok, oever_zoom_m, master_grid)
-        r_huidig    <- terra::mask(r_huidig, mask_zone20)
-        rm(mask_zone20)
-      } else {
-        r_huidig <- master_grid * NA_real_
-      }
-      rm(r_oever_ok)
-      message(sprintf("       📊 Na oeverlijntoets (>= %dm) en %dm oeverstrook: %.2f ha", as.integer(min_oever_l), as.integer(oever_zoom_m), calc_ha_exact(r_huidig)))
+      verwerkte_sporen[["voortplanting"]] <- vp_finaal
+      verwerkte_sporen[["foerageer"]]     <- foer_finaal
+      message(sprintf("       📊 Na Kuststern-analyse (<= %dm kust): %.2f ha (Broed: %.2f ha | Foerageer zee/kust: %.2f ha)",
+                      as.integer(kust_m), calc_ha_exact(r_comb), calc_ha_exact(vp_finaal), calc_ha_exact(foer_finaal)))
+      next
     }
     
-    # --------------------------------------------------------------------------
-    # 2D. LGP Gewassen
-    # --------------------------------------------------------------------------
-    lgp_codes <- get_param(rij, "LGP_Gewascodes", NA)
-    if (!is.na(lgp_codes) && !lgp_als_basis) {
-      lgp_str     <- trimws(as.character(lgp_codes))
-      is_additief <- grepl("^\\+", lgp_str)
-      if (is_additief) lgp_str <- sub("^\\+\\s*", "", lgp_str)
-      codes_v <- strsplit(lgp_str, "[,; ]+")[[1]]
-      message(sprintf("       -> LGP-landbouwgewassen %s (%s)...", if (is_additief) "additief toevoegen" else "filteren als doorsnede", paste(codes_v, collapse = ", ")))
-      m_lgp    <- haal_categorisch_masker(paths$lgp_landbouw, codes_v, master_grid, paths$dir_cache, "lgp")
-      r_huidig <- if (is_additief) voeg_toe_geclamped(r_huidig, m_lgp) else terra::mask(r_huidig, m_lgp)
-      message(sprintf("       📊 Na LGP-bewerking: %.2f ha", calc_ha_exact(r_huidig)))
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2I. Groenkaart integratie & Verbossingsfilter (vóór bodem-/valleifilters zodat
-    #     toegevoegd hooggroen ook netjes op drainage/overstroming/oud bos getoetst wordt!)
-    # --------------------------------------------------------------------------
-    if (isTRUE(as.logical(get_param(rij, "Gebruik_Groenkaart", FALSE))) && !is.null(paths$groenkaart) && file.exists(paths$groenkaart)) {
-      bos_drempel <- as.numeric(get_param(rij, "Groenkaart_Drempel_m2", NA))
-      bos_buf_m   <- as.numeric(dplyr::coalesce(
-        as.numeric(get_param(rij, "Randzone_Diepte_m", NA)),
-        as.numeric(get_param(rij, "Grens_Afstand_m", NA)), 0
-      ))
-      
-      # TAK A: Verbossingsfilter op aaneengesloten clusters
-      if (!is.na(bos_drempel) && bos_drempel > 0) {
-        message(sprintf("       -> Verbossingsfilter: Boscomplexen >= %d m² uitsluiten (buffer: %dm)...", as.integer(bos_drempel), as.integer(bos_buf_m)))
-        f_cache_bos <- file.path(paths$dir_cache, sprintf("masker_bos_%dm2_%dm.tif", as.integer(bos_drempel), as.integer(bos_buf_m)))
-        
-        if (file.exists(f_cache_bos) && !force_overwrite) {
-          m_bos_stoor <- terra::rast(f_cache_bos)
-        } else {
-          f_gr_al <- hulp_align_gdal(paths$groenkaart, master_grid)
-          r_gr    <- terra::rast(f_gr_al)
-          r_b1    <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1, NA)
-          unlink(f_gr_al); rm(r_gr)
-          
-          if ("bwkbos" %in% names(lagen_ruw)) {
-            r_bwkbos_buiten <- terra::ifel(!is.na(r_huidig), NA, lagen_ruw[["bwkbos"]])
-            r_b1            <- terra::cover(terra::ifel(!is.na(r_bwkbos_buiten) & r_bwkbos_buiten > 0, 1, NA), r_b1)
-            rm(r_bwkbos_buiten)
-          }
-          
-          cl_b <- clump_fast(r_b1, diag = FALSE, titel = "cl_bos_groot"); rm(r_b1)
-          min_cellen_bos <- ceiling(bos_drempel / 100)
-          dt_b <- data.table::as.data.table(terra::freq(cl_b)); setnames(dt_b, c("layer", "ID", "count"))
-          grote_ids <- dt_b[!is.na(ID) & ID > 0 & count >= min_cellen_bos, ID]; rm(dt_b)
-          
-          if (length(grote_ids) > 0) {
-            r_bos_groot <- terra::ifel(cl_b %in% as.integer(grote_ids), 1, NA)
-            m_bos_stoor <- if (bos_buf_m > 0) maak_nabijheidsmasker(r_bos_groot, bos_buf_m, master_grid) else r_bos_groot
-            rm(r_bos_groot)
-          } else {
-            m_bos_stoor <- master_grid * NA_real_
-          }
-          unlink(attr(cl_b, "tmp_file")); rm(cl_b)
-          terra::writeRaster(m_bos_stoor, f_cache_bos, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
-        }
-        r_huidig <- terra::mask(r_huidig, m_bos_stoor, inverse = TRUE)
-        message(sprintf("       📊 Na verbossingsfilter (>= %d m² + %dm buffer): %.2f ha", as.integer(bos_drempel), as.integer(bos_buf_m), calc_ha_exact(r_huidig)))
-        
-        # TAK B: Directe hooggroenuitsluiting
-      } else if (!is.na(bos_drempel) && bos_drempel == 0) {
-        message("       -> Directe hooggroenuitsluiting (alle bomen klasse 1 uitsluiten)...")
-        f_gr_al <- hulp_align_gdal(paths$groenkaart, master_grid)
-        r_gr    <- terra::rast(f_gr_al)
-        m_bomen <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1, NA)
-        unlink(f_gr_al); rm(r_gr)
-        
-        if (bos_buf_m > 0 && !is_leeg(m_bomen)) {
-          m_bomen <- maak_nabijheidsmasker(m_bomen, bos_buf_m, master_grid)
-        }
-        r_huidig <- terra::mask(r_huidig, m_bomen, inverse = TRUE)
-        rm(m_bomen)
-        
-        if (tolower(bestandsnaam) %in% c("gladdeslang", "coronellaaustriaca") && !is_leeg(r_huidig)) {
-          message("       -> Gladde slang-specifiek: aangrenzend hooggroen binnen 50 m als bosrand toevoegen...")
-          f_gr_al2    <- hulp_align_gdal(paths$groenkaart, master_grid)
-          r_gr2       <- terra::rast(f_gr_al2)
-          r_bomen50   <- terra::ifel(!is.na(r_gr2) & r_gr2 == 1, 1.0, NA_real_)
-          unlink(f_gr_al2); rm(r_gr2)
-          m_50m       <- maak_nabijheidsmasker(r_huidig, 50, master_grid)
-          r_huidig    <- voeg_toe_geclamped(r_huidig, terra::mask(r_bomen50, m_50m))
-          rm(r_bomen50, m_50m)
-        }
-        message(sprintf("       📊 Na directe hooggroenuitsluiting: %.2f ha", calc_ha_exact(r_huidig)))
-        
-        # TAK C: Additief toevoegen (-1 = alle bomen, -2 = bomenrijen/KLE)
-      } else if (!is.na(bos_drempel) && bos_drempel < 0) {
-        f_gr_al <- hulp_align_gdal(paths$groenkaart, master_grid)
-        r_gr    <- terra::rast(f_gr_al)
-        
-        if (bos_drempel == -2) {
-          message("       -> Groenkaart bomenrijen/KLE (klasse 1 binnen 10m van open groen) additief toevoegen...")
-          f_cache_kle <- file.path(paths$dir_cache, "masker_groenkaart_kle_bomen.tif")
-          if (file.exists(f_cache_kle) && !force_overwrite) {
-            m_bomen_add <- terra::rast(f_cache_kle)
-          } else {
-            r_b1        <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1, NA)
-            r_op        <- terra::ifel(!is.na(r_gr) & (r_gr %in% c(2, 3, 4)), 1, NA)
-            m_op10      <- maak_nabijheidsmasker(r_op, 10, master_grid)
-            m_bomen_add <- terra::mask(r_b1, m_op10)
-            rm(r_b1, r_op, m_op10)
-            terra::writeRaster(m_bomen_add, f_cache_kle, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
-          }
-        } else {
-          message("       -> Groenkaart klasse 1 (alle bomen/ooibos) additief toevoegen...")
-          m_bomen_add <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1.0, NA_real_)
-        }
-        unlink(f_gr_al); rm(r_gr)
-        
-        if (!is.null(r_uitsl_totaal) && !is_leeg(r_uitsl_totaal)) {
-          m_bomen_add <- terra::ifel(terra::clamp(m_bomen_add - r_uitsl_totaal, 0, 1.0) > 0, terra::clamp(m_bomen_add - r_uitsl_totaal, 0, 1.0), NA_real_)
-        }
-        r_huidig <- voeg_toe_geclamped(r_huidig, m_bomen_add)
-        rm(m_bomen_add)
-        message(sprintf("       📊 Na additieve Groenkaart-toevoeging: %.2f ha", calc_ha_exact(r_huidig)))
-        
-        # TAK D: Positieve verificatie
-      } else {
-        message("       -> Positieve verificatie met Groenkaart (strikt klasse 1: opgaand bos)...")
-        f_gr_al  <- hulp_align_gdal(paths$groenkaart, master_grid)
-        r_gr     <- terra::rast(f_gr_al)
-        m_bos1   <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1.0, NA)
-        unlink(f_gr_al); rm(r_gr)
-        r_huidig <- terra::mask(r_huidig, m_bos1)
-        rm(m_bos1)
-      }
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2E-G. Bodem-, overstromings- en Huet-valleicriteria (incl. negatieve Drainage_Codes)
-    # --------------------------------------------------------------------------
-    heeft_drain   <- isTRUE(as.logical(get_param(rij, "Gebruik_Drainage", FALSE))) && !is.na(get_param(rij, "Drainage_Codes", NA))
-    heeft_ovstr   <- isTRUE(as.logical(get_param(rij, "Gebruik_Overstroming", FALSE))) && !is.na(get_param(rij, "Overstroming_Codes", NA))
-    heeft_prof    <- !is.na(get_param(rij, "Profiel_Codes", NA))
-    heeft_huet_af <- !is.na(huet_dist_m) && huet_dist_m > 0
-    
-    ovstr_val     <- trimws(as.character(get_param(rij, "Overstroming_Codes", "")))
-    is_droog_arch <- (ovstr_val == "0")
-    is_wetland    <- grepl("wetland|actwet", tolower(ovstr_val))
-    
-    # Als Kleine mantelmeeuw: aparte splitsing Kust vs. Binnenland KMO langs waterloop
-    if (tolower(bestandsnaam) %in% c("kleinemantelmeeuw", "larusfuscus") && tolower(trimws(tp_naam)) == "voortplanting" && !is_leeg(r_huidig)) {
-      kust_m <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "Kust_Buffer_m", NA)), 5000))
-      wl_m   <- as.numeric(dplyr::coalesce(huet_dist_m, 150))
-      message(sprintf("       -> Kleine mantelmeeuw-filter: kust (<= %dm) vs. binnenland (kmo/industrie <= %dm van waterloop)...", as.integer(kust_m), as.integer(wl_m)))
-      
-      m_kust    <- maak_kustregio_masker(kust_m, ds_parquet, master_grid, paths, force_overwrite)
-      r_vp_kust <- terra::mask(r_huidig, m_kust)
-      
-      r_kmo_bin <- vul_raster_vanuit_parquet(ds_parquet, c("ui", "ku", "kz"), master_grid, waarde_vast = 1)
-      r_kmo_bin <- terra::mask(r_kmo_bin, m_kust, inverse = TRUE)
-      r_kmo_bin <- terra::mask(r_kmo_bin, terra::ifel(!is.na(r_huidig) & r_huidig > 0, 1L, NA_integer_))
-      
-      m_wl_buf  <- maak_waterloop_nabijheidsmasker(wl_m, master_grid, paths, huet_labels = c("Rg", "Rzg", "Rw", "B", "K", "P"), incl_vha_grb = TRUE)
-      r_kmo_bin <- terra::mask(r_kmo_bin, m_wl_buf)
-      rm(m_kust, m_wl_buf)
-      
-      r_huidig <- voeg_toe_geclamped(r_vp_kust, r_kmo_bin)
-      rm(r_vp_kust, r_kmo_bin); gc()
-      message(sprintf("       📊 Na Kleine mantelmeeuw splitsing: %.2f ha", calc_ha_exact(r_huidig)))
-      
-    } else if (is_droog_arch) {
-      if (heeft_ovstr && !is.null(paths$overstroming) && file.exists(paths$overstroming)) {
-        message("       -> Inundatiegevoelige gronden uitsluiten (enkel niet-overstroombaar klasse 0)...")
-        f_ov_al  <- hulp_align_gdal(paths$overstroming, master_grid)
-        r_ov     <- terra::rast(f_ov_al)
-        m_droog  <- terra::ifel(is.na(r_ov) | r_ov == 0, 1, NA)
-        unlink(f_ov_al)
-        r_huidig <- terra::mask(r_huidig, m_droog)
-        rm(r_ov, m_droog)
-      }
-      if (heeft_prof) {
-        codes_p   <- strsplit(as.character(get_param(rij, "Profiel_Codes", NA)), "[,; ]+")[[1]]
-        pad_bodem <- if (!is.null(paths$textuur) && file.exists(paths$textuur)) paths$textuur else paths$profiel
-        m_leem    <- haal_categorisch_masker(pad_bodem, codes_p, master_grid, paths$dir_cache, "textuur")
-        r_huidig  <- terra::mask(r_huidig, m_leem); rm(m_leem)
-      }
-      message(sprintf("       📊 Na bodem- en overstromingsfilter: %.2f ha", calc_ha_exact(r_huidig)))
-      
-    } else if (is_wetland || heeft_drain || heeft_ovstr || heeft_prof || heeft_huet_af) {
-      # Controleer of Drainage_Codes negatief zijn (bijv. "-e, -f, -g, -h, -i" voor Vliegend hert)
-      drain_str_raw <- trimws(as.character(get_param(rij, "Drainage_Codes", "")))
-      delen_d       <- trimws(strsplit(drain_str_raw, "[,;]+")[[1]])
-      delen_d       <- delen_d[delen_d != "" & toupper(delen_d) != "NA"]
-      is_neg_drain  <- length(delen_d) > 0 && all(grepl("^[!-]", delen_d))
-      
-      if (heeft_drain && is_neg_drain && !is_wetland && !heeft_ovstr && !heeft_huet_af) {
-        neg_codes_d <- sub("^[!-]\\s*", "", delen_d)
-        pad_drain   <- get_path("drainage", fallback = here::here("data/input/Raster_Vlaanderen/vlaanderen_drainage_10m.tif"))
-        if (!is.null(pad_drain) && file.exists(pad_drain)) {
-          message(sprintf("       -> Natte drainageklassen uitsluiten (%s)...", paste(neg_codes_d, collapse = ", ")))
-          m_nat <- haal_categorisch_masker(pad_drain, neg_codes_d, master_grid, paths$dir_cache, "drainage")
-          if (!is_leeg(m_nat)) r_huidig <- terra::mask(r_huidig, terra::ifel(!is.na(m_nat) & m_nat > 0, 1L, NA_integer_), inverse = TRUE)
-          rm(m_nat)
-          message(sprintf("       📊 Na drainage-exclusie: %.2f ha", calc_ha_exact(r_huidig)))
-        }
-      } else {
-        m_vallei <- master_grid * NA_real_
-        
-        if (is_wetland) {
-          if (!is.null(paths$wetland) && file.exists(paths$wetland)) {
-            f_wet_al  <- hulp_align_gdal(paths$wetland, master_grid)
-            r_wet_raw <- terra::rast(f_wet_al)
-            m_wet     <- terra::ifel(!is.na(r_wet_raw) & (r_wet_raw %in% c(50:81, 120) | r_wet_raw > 0), 1, NA)
-            unlink(f_wet_al); rm(r_wet_raw)
-            m_vallei  <- terra::cover(m_vallei, m_wet); rm(m_wet)
-          } else {
-            m_w100   <- maak_waterloop_nabijheidsmasker(100, master_grid, paths)
-            m_vallei <- terra::cover(m_vallei, m_w100); rm(m_w100)
-            if (!is.null(paths$drainage) && file.exists(paths$drainage)) {
-              m_d_fb   <- haal_categorisch_masker(paths$drainage, c("e", "f", "g", "h", "i", "e-f", "h-i", "e-i"), master_grid, paths$dir_cache, "drainage")
-              m_vallei <- terra::cover(m_vallei, m_d_fb); rm(m_d_fb)
-            }
-          }
-        }
-        
-        if (heeft_drain && !is_wetland) {
-          pad_drain <- get_path("drainage", fallback = here::here("data/input/Raster_Vlaanderen/vlaanderen_drainage_10m.tif"))
-          if (!is.null(pad_drain) && file.exists(pad_drain)) {
-            m_d      <- haal_categorisch_masker(pad_drain, delen_d, master_grid, paths$dir_cache, "drainage")
-            m_vallei <- terra::cover(m_vallei, m_d); rm(m_d)
-          }
-        }
-        
-        if (heeft_ovstr && !is_wetland) {
-          pad_ov <- get_path("overstroming", "overstroming_raster")
-          if (!is.null(pad_ov) && file.exists(pad_ov)) {
-            codes_o <- strsplit(as.character(get_param(rij, "Overstroming_Codes", NA)), "[,; ]+")[[1]]
-            if (tolower(codes_o[1]) %in% c("fluviaal", "alle", "all", ">0")) {
-              f_ov_al <- hulp_align_gdal(pad_ov, master_grid)
-              r_ov    <- terra::rast(f_ov_al)
-              m_o     <- terra::ifel(!is.na(r_ov) & r_ov > 0, 1, NA)
-              unlink(f_ov_al); rm(r_ov)
-            } else {
-              m_o <- haal_categorisch_masker(pad_ov, codes_o, master_grid, paths$dir_cache, "overstroming")
-            }
-            m_vallei <- terra::cover(m_vallei, m_o); rm(m_o)
-          }
-        }
-        
-        if (heeft_prof) {
-          codes_p  <- strsplit(as.character(get_param(rij, "Profiel_Codes", NA)), "[,; ]+")[[1]]
-          m_p      <- haal_categorisch_masker(paths$profiel, codes_p, master_grid, paths$dir_cache, "profiel")
-          m_vallei <- terra::cover(m_vallei, m_p); rm(m_p)
-        }
-        
-        if (heeft_huet_af) {
-          huet_lbls_af <- get_param(rij, "Huet_Labels", NA)
-          lbls_v <- if (!is.na(huet_lbls_af)) strsplit(as.character(huet_lbls_af), "[,; ]+")[[1]] else c("Rg", "Rzg", "Rw", "B", "K", "P")
-          message(sprintf("       -> Alluviale oeverzone langs Huet-waterlopen (<= %dm) meenemen...", as.integer(huet_dist_m)))
-          m_hz_af  <- maak_waterloop_nabijheidsmasker(huet_dist_m, master_grid, paths, huet_labels = lbls_v, incl_vha_grb = FALSE)
-          m_vallei <- terra::cover(m_vallei, m_hz_af); rm(m_hz_af)
-        }
-        
-        message("       -> Gecombineerde alluviale/valleitest toepassen...")
-        r_huidig <- terra::mask(r_huidig, m_vallei)
-        rm(m_vallei)
-        message(sprintf("       📊 Na valleitest: %.2f ha", calc_ha_exact(r_huidig)))
-      }
-    }
-    
-    # --------------------------------------------------------------------------
-    # NIEUW: 2-oudbos (Excel-kolom 'OudBos_Afstand_m' — historische continuïteit)
-    # --------------------------------------------------------------------------
-    oudbos_dist_m <- as.numeric(get_param(rij, "OudBos_Afstand_m", NA))
-    if (!is.na(oudbos_dist_m) && oudbos_dist_m >= 0 && !is_leeg(r_huidig)) {
-      message(sprintf("       -> Historische continuïteitstoets (<= %dm van oud bos / historisch landgebruik)...", as.integer(oudbos_dist_m)))
-      m_ob_cont <- maak_oudbos_continuiteit_masker(oudbos_dist_m, master_grid, paths, force_overwrite)
-      if (!is_leeg(m_ob_cont)) {
-        r_huidig <- terra::mask(r_huidig, m_ob_cont)
-      }
-      rm(m_ob_cont)
-      message(sprintf("       📊 Na historische continuïteitstoets: %.2f ha", calc_ha_exact(r_huidig)))
-    }
-    
-    # --------------------------------------------------------------------------
-    # NIEUW: 2-kust (Excel-kolommen 'Kust_Buffer_m' & 'Kust_Watervlakken_Min_m2')
-    # --------------------------------------------------------------------------
-    kust_buf_m <- as.numeric(get_param(rij, "Kust_Buffer_m", NA))
-    if (!is.na(kust_buf_m) && kust_buf_m > 0 && !(tolower(bestandsnaam) %in% c("kleinemantelmeeuw", "larusfuscus"))) {
-      message(sprintf("       -> Kustregio-filter toepassen (Ecoregio 1-2 + <= %dm van zee)...", as.integer(kust_buf_m)))
-      m_kust_reg <- maak_kustregio_masker(kust_buf_m, ds_parquet, master_grid, paths, force_overwrite)
-      
-      kust_wv_min_m2 <- as.numeric(get_param(rij, "Kust_Watervlakken_Min_m2", NA))
-      if (!is.na(kust_wv_min_m2) && kust_wv_min_m2 > 0) {
-        message(sprintf("       -> Kustwatervlakken >= %d m² (>= 20m breed) binnen %dm van zee toevoegen...", as.integer(kust_wv_min_m2), as.integer(kust_buf_m)))
-        r_wv_all  <- haal_stilstaande_watervlakken(20, kust_wv_min_m2, master_grid, paths, force_overwrite)
-        r_wv_kust <- terra::mask(r_wv_all, m_kust_reg)
-        r_huidig  <- voeg_toe_geclamped(r_huidig, r_wv_kust)
-        rm(r_wv_all, r_wv_kust)
-      }
-      
-      r_huidig <- terra::mask(r_huidig, m_kust_reg)
-      rm(m_kust_reg)
-      message(sprintf("       📊 Na kustregio-filter: %.2f ha", calc_ha_exact(r_huidig)))
-    }
-    
-    # --------------------------------------------------------------------------
-    # NIEUW: 2-sluitbuffer (Excel-kolom 'Sluit_Buffer_m' — houtkanten/dreven/tuinen -> vlak)
-    # --------------------------------------------------------------------------
-    sluit_buf_m <- as.numeric(get_param(rij, "Sluit_Buffer_m", NA))
-    if (!is.na(sluit_buf_m) && sluit_buf_m > 0 && !is_leeg(r_huidig)) {
-      message(sprintf("       -> Lijn- & snippersluiting toepassen (%dm habitatbuffer)...", as.integer(sluit_buf_m)))
-      r_huidig <- sluit_habitat_vlakken(r_huidig, sluit_buf_m, master_grid, r_uitsl = r_uitsl_totaal, buffer_waarde = 0.5)
-      message(sprintf("       📊 Na habitat-sluiting (%dm): %.2f ha", as.integer(sluit_buf_m), calc_ha_exact(r_huidig)))
-    }
-    
-    # Grensmaas-uitsluiting voor Strandplevier (X <= 230000 incl. NA-cellen in Grensmaas)
-    if (tolower(bestandsnaam) %in% c("strandplevier", "charadriusalexandrinus") && !is_leeg(r_huidig)) {
-      r_x      <- terra::init(master_grid, "x")
-      r_huidig <- terra::ifel(r_x <= 230000, r_huidig, NA_real_)
-      rm(r_x)
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2H. Morfologische opening (Excel-kolom 'Min_Breedte_Straal_m' -> diameter = 2 * straal)
-    # --------------------------------------------------------------------------
-    min_straal <- as.numeric(get_param(rij, "Min_Breedte_Straal_m", 0))
-    if (!is.na(min_straal) && min_straal > 0 && !is_leeg(r_huidig)) {
-      breedte_m <- min_straal * 2
-      message(sprintf("       -> Morfologische opening (min. breedte %dm)...", as.integer(breedte_m)))
-      r_huidig <- hulp_morfologische_opening(r_huidig, diameter_m = breedte_m, master_grid = master_grid)
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2J. Negatieve Bebouwingsbuffer
-    # --------------------------------------------------------------------------
-    buf_bebouw_m <- as.numeric(get_param(rij, "Bebouwing_Buffer_m", 0))
-    if (isTRUE(as.logical(get_param(rij, "Gebruik_Bebouwing", FALSE))) && buf_bebouw_m > 0) {
-      bebouw_min_ha  <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "Bebouwing_MinOpp_ha", NA)), 1.5))
-      m_bebouw_stoor <- maak_bebouwingsmasker(
-        min_opp_ha = bebouw_min_ha, buf_m = buf_bebouw_m, afstand_cl_m = 50,
-        ds_parquet = ds_parquet, master_grid = master_grid, paths = paths, force_overwrite = force_overwrite
-      )
-      r_huidig <- terra::mask(r_huidig, m_bebouw_stoor, inverse = TRUE)
-      rm(m_bebouw_stoor)
-      message(sprintf("       📊 Na bebouwingsbuffer: %.2f ha", calc_ha_exact(r_huidig)))
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2K. Negatieve Wegenbuffer
-    # --------------------------------------------------------------------------
-    buf_wegen_m <- as.numeric(get_param(rij, "Wegen_Buffer_m", 0))
-    if (isTRUE(as.logical(get_param(rij, "Gebruik_Wegen", FALSE))) && buf_wegen_m > 0 && 
-        !is.null(paths$grb_wegen) && file.exists(paths$grb_wegen)) {
-      f_cache_wegen    <- file.path(paths$dir_cache, sprintf("masker_wegen_stoor_%dm.tif", as.integer(buf_wegen_m)))
-      is_valid_cache_w <- FALSE
-      if (file.exists(f_cache_wegen) && !force_overwrite) {
-        test_rw <- suppressWarnings(terra::rast(f_cache_wegen))
-        if (terra::compareGeom(test_rw, master_grid, stopOnError = FALSE)) {
-          is_valid_cache_w <- TRUE
-          m_weg_stoor      <- test_rw
-          message(sprintf("       -> [CACHE] Wegenbuffer (%dm) ingeladen...", as.integer(buf_wegen_m)))
-        }
-      }
-      if (!is_valid_cache_w) {
-        message(sprintf("       -> Wegenbuffer genereren (snelwegen / gescheiden rijbanen, %dm)...", as.integer(buf_wegen_m)))
-        f_w_al <- hulp_align_gdal(paths$grb_wegen, master_grid)
-        r_w    <- terra::rast(f_w_al)
-        w_cats <- terra::cats(r_w)[[1]]
-        ids_w  <- integer(0)
-        if (!is.null(w_cats)) {
-          kol_l <- colnames(w_cats)[tolower(colnames(w_cats)) %in% c("label", "omschrijving")][1]
-          kol_v <- colnames(w_cats)[tolower(colnames(w_cats)) %in% c("value", "id")][1]
-          if (is.na(kol_v)) kol_v <- 1
-          if (!is.na(kol_l)) ids_w <- w_cats[[kol_v]][grepl("autosnelweg|gescheiden rijbanen", tolower(w_cats[[kol_l]]))]
-        }
-        r_w_bin     <- terra::ifel(!is.na(r_w) & r_w %in% ids_w, 1, NA)
-        unlink(f_w_al); rm(r_w)
-        m_weg_stoor <- maak_nabijheidsmasker(r_w_bin, buf_wegen_m, master_grid)
-        rm(r_w_bin)
-        terra::writeRaster(m_weg_stoor, f_cache_wegen, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
-      }
-      r_huidig <- terra::mask(r_huidig, m_weg_stoor, inverse = TRUE)
-      message(sprintf("       📊 Na wegenbuffer: %.2f ha", calc_ha_exact(r_huidig)))
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2L-pre. Richtinggevende voorfilter
-    # --------------------------------------------------------------------------
-    grens_moment_val <- tolower(trimws(get_param(rij, "Grens_Moment", "")))
-    if (grens_moment_val == "voor_clustering") {
-      ref_tp_raw  <- get_param(rij, "Grens_Met_Type", NA)
-      grens_m_raw <- get_param(rij, "Grens_Afstand_m", 0)
-      if (!is.na(ref_tp_raw)) {
-        ref_types <- trimws(strsplit(as.character(ref_tp_raw), "[,;]+")[[1]])
-        afstanden <- as.numeric(trimws(strsplit(as.character(grens_m_raw), "[,;]+")[[1]]))
-        if (length(afstanden) < length(ref_types)) afstanden <- rep(afstanden[1], length(ref_types))
-        
-        for (k in seq_along(ref_types)) {
-          ref_tp     <- ref_types[k]
-          grens_m    <- afstanden[k]
-          r_ref_bron <- if (ref_tp %in% names(verwerkte_sporen)) verwerkte_sporen[[ref_tp]] else (if (ref_tp %in% names(lagen_ruw)) lagen_ruw[[ref_tp]] else NULL)
-          if (!is.null(r_ref_bron) && grens_m > 0) {
-            message(sprintf("       -> Voorfilter: '%s' beperken tot binnen %dm van '%s'...", tp_naam, as.integer(grens_m), ref_tp))
-            m_ref    <- maak_nabijheidsmasker(r_ref_bron, grens_m, master_grid)
-            r_huidig <- if (!is_leeg(m_ref)) terra::mask(r_huidig, m_ref) else (master_grid * NA_real_)
-            rm(m_ref)
-            message(sprintf("       📊 Na voorfilter (%s binnen %dm %s): %.2f ha", tp_naam, as.integer(grens_m), ref_tp, calc_ha_exact(r_huidig)))
-          }
-        }
-      }
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2-rietmoeras: 3-schillen ecotoontoets (Roerdomp)
-    # --------------------------------------------------------------------------
-    rij_openw <- params_gesorteerd %>% dplyr::filter(tolower(Type) == "openwater") %>% dplyr::slice(1)
-    rij_riet  <- params_gesorteerd %>% dplyr::filter(tolower(Type) == "rietland") %>% dplyr::slice(1)
-    is_rietmoeras_complex <- nrow(rij_openw) > 0 && nrow(rij_riet) > 0 && 
-      !is.na(get_param(rij_openw, "Kern_MinOpp_ha", NA)) && 
-      !is.na(get_param(rij_riet, "Kern_MinOpp_ha", NA)) && 
-      !is.na(get_param(rij, "Water_Afstand_m", NA))
-    
-    if (is_rietmoeras_complex && "openwater" %in% names(lagen_ruw) && "rietland" %in% names(lagen_ruw)) {
-      message("       -> 3-schillen rietmoerasanalyse uitvoeren (water >= 10ha, rietkern >= 0.5ha, ecotoon >= 0.5ha)...")
-      drempel_w_ha  <- as.numeric(get_param(rij_openw, "Kern_MinOpp_ha", 10.0))
-      drempel_rk_ha <- as.numeric(get_param(rij_riet, "Kern_MinOpp_ha", 0.5))
-      schil_buf_m   <- as.numeric(get_param(rij, "Water_Afstand_m", 100))
-      
-      r_w_raw <- lagen_ruw[["openwater"]]
-      r_w10   <- cluster_filter_universeel(r_w_raw, r_w_raw, min_opp_ha = drempel_w_ha, afstand_m = 50, werkelijk = TRUE)$raster
-      m_w100  <- maak_nabijheidsmasker(r_w10, schil_buf_m, master_grid); rm(r_w10)
-      r_huidig <- if (!is_leeg(m_w100)) terra::mask(r_huidig, m_w100) else (master_grid * NA_real_)
-      rm(m_w100)
-      
-      r_r_raw <- lagen_ruw[["rietland"]]
-      m_r10   <- maak_nabijheidsmasker(r_r_raw, 10, master_grid)
-      if (!is_leeg(m_r10)) {
-        r_wk    <- terra::mask(r_w_raw, m_r10); rm(m_r10)
-        r_wk_ok <- cluster_filter_universeel(r_wk, r_wk, min_opp_ha = drempel_rk_ha, afstand_m = 50, werkelijk = TRUE)$raster
-        m_wk100 <- maak_nabijheidsmasker(r_wk_ok, schil_buf_m, master_grid); rm(r_wk, r_wk_ok)
-        r_huidig <- if (!is_leeg(m_wk100)) terra::mask(r_huidig, m_wk100) else (master_grid * NA_real_)
-        rm(m_wk100)
-      } else {
-        r_huidig <- master_grid * NA_real_
-      }
-      
-      r_rk_ok <- cluster_filter_universeel(r_r_raw, r_r_raw, min_opp_ha = drempel_rk_ha, afstand_m = 50, werkelijk = TRUE)$raster
-      m_rk100 <- maak_nabijheidsmasker(r_rk_ok, schil_buf_m, master_grid); rm(r_rk_ok)
-      r_huidig <- if (!is_leeg(m_rk100)) terra::mask(r_huidig, m_rk100) else (master_grid * NA_real_)
-      rm(m_rk100)
-      message(sprintf("       📊 Na 3 rietmoeras-schillen (elk <= %dm): %.2f ha", as.integer(schil_buf_m), calc_ha_exact(r_huidig)))
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2-venlibellen: Boreo-alpiene venlibellen & venjuffers
-    # --------------------------------------------------------------------------
+    # --- A5. Boreo-alpiene venlibellen & venjuffers ---
     is_venlibel <- tolower(bestandsnaam) %in% c("speerwaterjuffer", "coenagrionhastulatum", "venglazenmaker", "aeshnajuncea",
                                                 "venwitsnuitlibel", "leucorrhiniadubia", "zwarteheidelibel", "sympetrumdanae",
                                                 "maanwaterjuffer", "coenagrionlunulatum", "noordsewitsnuitlibel", "leucorrhiniarubicunda",
                                                 "hoogveenglanslibel", "somatochloraarctica")
-    
     if (is_venlibel && grepl("^waterbiotoop", tolower(tp_naam)) && !grepl("not", tolower(tp_naam))) {
       message("       -> Boreo-alpien venlibellen-archetype uitvoeren (water-first 500m + bospercentage-eisen)...")
       is_hvg <- tolower(bestandsnaam) %in% c("hoogveenglanslibel", "somatochloraarctica")
@@ -1334,92 +681,118 @@ bouw_biotoop_universeel <- function(soort_naam,
       next
     }
     
-    # --------------------------------------------------------------------------
-    # 2-waterspitsmuis: Semi-aquatische oeverzoogdieren
-    # --------------------------------------------------------------------------
+    # --- A6. Waterspitsmuis ---
     is_waterspitsmuis <- tolower(bestandsnaam) %in% c("waterspitsmuis", "neomysfodiens")
     if (is_waterspitsmuis && tp_naam == zelfde_spoor_types[1] && huidig_spoor == "A") {
-      message("       -> Symmetrische oeveranalyse uitvoeren (30% contact water/land + 50m oeverstrook)...")
+      message("       -> Waterspitsmuis-archetype uitvoeren (Huet-beken + BWK water <-> watervrije landlaag, 30% contact + 50m oever + bebouwingsfilter)...")
       r_wat_tot <- r_huidig
+      
+      # 1. Huet-waterlopen toevoegen (van rij 'waterlopen1_bwk' in Excel)
+      rij_wl <- params_gesorteerd %>% dplyr::filter(tolower(trimws(Type)) == "waterlopen1_bwk") %>% dplyr::slice(1)
+      if (nrow(rij_wl) > 0 && isTRUE(as.logical(get_param(rij_wl, "Gebruik_Huetzones", FALSE)))) {
+        huet_lbls <- get_param(rij_wl, "Huet_Labels", NA)
+        if (!is.na(huet_lbls) && !is.null(paths$huetzon) && file.exists(paths$huetzon)) {
+          codes_v   <- trimws(strsplit(as.character(huet_lbls), "[,;]+")[[1]])
+          codes_v   <- codes_v[codes_v != ""]
+          message(sprintf("       -> Huet-beekzones toevoegen (%s)...", paste(codes_v, collapse = ", ")))
+          m_huet    <- haal_categorisch_masker(paths$huetzon, codes_v, master_grid, paths$dir_cache, "huet")
+          r_wat_tot <- voeg_toe_geclamped(r_wat_tot, m_huet)
+          rm(m_huet)
+        }
+      }
+      
+      # 2. Landlaag inladen en STRIKT watervrij maken (zodat water nooit in de landlaag zit)
       r_lnd_raw <- if ("bwk_land" %in% names(lagen_ruw)) lagen_ruw[["bwk_land"]] else (master_grid * NA_real_)
+      if (!is_leeg(r_wat_tot) && !is_leeg(r_lnd_raw)) {
+        r_wat_bin_mask <- terra::ifel(!is.na(r_wat_tot) & r_wat_tot > 0, 1L, NA_integer_)
+        r_lnd_raw      <- terra::mask(r_lnd_raw, r_wat_bin_mask, inverse = TRUE)
+        rm(r_wat_bin_mask)
+      }
+      
+      # 3. Bebouwingsfilter (100 m rond clusters >= 1.5 ha) toepassen op water & land
+      buf_beb_wsm <- as.numeric(get_param(rij, "Bebouwing_Buffer_m", 100))
+      if (isTRUE(as.logical(get_param(rij, "Gebruik_Bebouwing", TRUE))) && !is.na(buf_beb_wsm) && buf_beb_wsm > 0) {
+        m_beb_wsm <- maak_bebouwingsmasker(
+          min_opp_ha = 1.5, buf_m = buf_beb_wsm, afstand_cl_m = 50,
+          ds_parquet = ds_parquet, master_grid = master_grid, paths = paths, force_overwrite = force_overwrite
+        )
+        if (!is_leeg(m_beb_wsm)) {
+          r_wat_tot <- terra::mask(r_wat_tot, m_beb_wsm, inverse = TRUE)
+          r_lnd_raw <- terra::mask(r_lnd_raw, m_beb_wsm, inverse = TRUE)
+        }
+        rm(m_beb_wsm)
+      }
       
       if (!is_leeg(r_wat_tot) && !is_leeg(r_lnd_raw)) {
         r_bin_w <- terra::ifel(!is.na(r_wat_tot) & r_wat_tot > 0, 1L, 0L)
         r_bin_l <- terra::ifel(!is.na(r_lnd_raw) & r_lnd_raw > 0, 1L, 0L)
         m_buren <- matrix(c(1, 1, 1, 1, 0, 1, 1, 1, 1), nrow = 3, ncol = 3)
         
+        # A. Waterpartijen toetsen: >= 30% van buitenrand grenst aan geschikt landbiotoop
         f_land_w <- terra::focal(r_bin_l, w = m_buren, fun = "sum", na.rm = TRUE)
         f_oev_w  <- terra::focal(1L - r_bin_w, w = m_buren, fun = "sum", na.rm = TRUE)
-        cl_w     <- clump_fast(terra::ifel(!is.na(r_wat_tot) & r_wat_tot > 0, 1L, NA_integer_), diag = TRUE, titel = "cl_wsm_w")
-        dt_w     <- data.table::data.table(ID = as.integer(terra::values(cl_w, mat = FALSE)), Tot = as.numeric(terra::values(f_oev_w, mat = FALSE)), Land = as.numeric(terra::values(f_land_w, mat = FALSE)))[!is.na(ID) & ID > 0]
+        cl_w     <- clump_fast(terra::ifel(r_bin_w == 1L, 1L, NA_integer_), diag = TRUE, titel = "cl_wsm_w")
+        dt_w     <- data.table::data.table(
+          ID   = as.integer(terra::values(cl_w, mat = FALSE)),
+          Tot  = as.numeric(terra::values(f_oev_w, mat = FALSE)),
+          Land = as.numeric(terra::values(f_land_w, mat = FALSE))
+        )[!is.na(ID) & ID > 0 & Tot > 0]
         rm(f_land_w, f_oev_w)
-        ok_w_ids <- dt_w[, .(Tot_Oever = sum(Tot, na.rm = TRUE), Land_Contact = sum(Land, na.rm = TRUE)), by = ID][Tot_Oever > 0 & (Land_Contact / Tot_Oever) >= 0.30, ID]
-        water_ok <- if (length(ok_w_ids) > 0) terra::mask(r_wat_tot, cl_w %in% ok_w_ids) else (master_grid * NA_real_)
+        ok_w_ids <- dt_w[, .(Tot_Oever = sum(Tot, na.rm = TRUE), Land_Contact = sum(Land, na.rm = TRUE)), by = ID][(Land_Contact / Tot_Oever) >= 0.30, ID]
+        water_ok <- if (length(ok_w_ids) > 0) terra::mask(r_wat_tot, cl_w %in% as.integer(ok_w_ids)) else (master_grid * NA_real_)
         unlink(attr(cl_w, "tmp_file")); rm(cl_w, dt_w)
         
+        # B. Landpercelen toetsen: >= 30% van buitenrand grenst aan geschikt water
         f_wat_l  <- terra::focal(r_bin_w, w = m_buren, fun = "sum", na.rm = TRUE)
         f_rand_l <- terra::focal(1L - r_bin_l, w = m_buren, fun = "sum", na.rm = TRUE)
-        rm(r_bin_w, r_bin_l)
-        cl_l     <- clump_fast(terra::ifel(!is.na(r_lnd_raw) & r_lnd_raw > 0, 1L, NA_integer_), diag = TRUE, titel = "cl_wsm_l")
-        dt_l     <- data.table::data.table(ID = as.integer(terra::values(cl_l, mat = FALSE)), Tot = as.numeric(terra::values(f_rand_l, mat = FALSE)), Wat = as.numeric(terra::values(f_wat_l, mat = FALSE)))[!is.na(ID) & ID > 0]
-        rm(f_wat_l, f_rand_l)
-        ok_l_ids       <- dt_l[, .(Tot_Rand = sum(Tot, na.rm = TRUE), Wat_Contact = sum(Wat, na.rm = TRUE)), by = ID][Tot_Rand > 0 & (Wat_Contact / Tot_Rand) >= 0.30, ID]
-        land_ok_direct <- if (length(ok_l_ids) > 0) terra::mask(r_lnd_raw, cl_l %in% ok_l_ids) else (master_grid * NA_real_)
+        cl_l     <- clump_fast(terra::ifel(r_bin_l == 1L, 1L, NA_integer_), diag = TRUE, titel = "cl_wsm_l")
+        dt_l     <- data.table::data.table(
+          ID  = as.integer(terra::values(cl_l, mat = FALSE)),
+          Tot = as.numeric(terra::values(f_rand_l, mat = FALSE)),
+          Wat = as.numeric(terra::values(f_wat_l, mat = FALSE))
+        )[!is.na(ID) & ID > 0 & Tot > 0]
+        rm(f_wat_l, f_rand_l, r_bin_w, r_bin_l)
+        ok_l_ids       <- dt_l[, .(Tot_Rand = sum(Tot, na.rm = TRUE), Wat_Contact = sum(Wat, na.rm = TRUE)), by = ID][(Wat_Contact / Tot_Rand) >= 0.30, ID]
+        land_ok_direct <- if (length(ok_l_ids) > 0) terra::mask(r_lnd_raw, cl_l %in% as.integer(ok_l_ids)) else (master_grid * NA_real_)
         unlink(attr(cl_l, "tmp_file")); rm(cl_l, dt_l)
         
+        # C. 50 m oeverstrook rond goedgekeurd water met fysiek contact (<= 10 m)
         if (!is_leeg(water_ok)) {
           m_w50          <- maak_nabijheidsmasker(water_ok, 50, master_grid)
           m_w10          <- maak_nabijheidsmasker(water_ok, 10, master_grid)
           land_oever_raw <- terra::mask(r_lnd_raw, m_w50); rm(m_w50)
           cl_oev         <- clump_fast(terra::ifel(!is.na(land_oever_raw) & land_oever_raw > 0, 1L, NA_integer_), diag = TRUE, titel = "cl_wsm_oev")
           ids_touch      <- unique(na.omit(as.integer(terra::values(terra::mask(cl_oev, m_w10), mat = FALSE))))
-          land_oever_50m <- if (length(ids_touch) > 0) terra::mask(land_oever_raw, cl_oev %in% ids_touch) else (master_grid * NA_real_)
+          land_oever_50m <- if (length(ids_touch) > 0) terra::mask(land_oever_raw, cl_oev %in% as.integer(ids_touch)) else (master_grid * NA_real_)
           unlink(attr(cl_oev, "tmp_file")); rm(cl_oev, m_w10, land_oever_raw)
         } else {
           land_oever_50m <- master_grid * NA_real_
         }
         
         oever_totaal <- voeg_toe_geclamped(land_oever_50m, land_ok_direct)
-        r_huidig     <- voeg_toe_geclamped(water_ok, oever_totaal)
-        verwerkte_sporen[["water_bwk"]] <- water_ok
-        verwerkte_sporen[["bwk_land"]]  <- oever_totaal
+        if (!is_leeg(water_ok) && !is_leeg(oever_totaal)) {
+          oever_totaal <- terra::mask(oever_totaal, terra::ifel(!is.na(water_ok) & water_ok > 0, 1L, NA_integer_), inverse = TRUE)
+        }
+        r_huidig <- voeg_toe_geclamped(water_ok, oever_totaal)
+        verwerkte_sporen[["water_bwk"]]       <- water_ok
+        verwerkte_sporen[["waterlopen1_bwk"]] <- master_grid * NA_real_
+        verwerkte_sporen[["bwk_land"]]        <- oever_totaal
         rm(land_oever_50m, land_ok_direct, oever_totaal, water_ok); gc()
       } else {
         r_huidig <- master_grid * NA_real_
+        verwerkte_sporen[["water_bwk"]]       <- master_grid * NA_real_
+        verwerkte_sporen[["waterlopen1_bwk"]] <- master_grid * NA_real_
+        verwerkte_sporen[["bwk_land"]]        <- master_grid * NA_real_
       }
-      message(sprintf("       📊 Na symmetrische oeveranalyse: %.2f ha", calc_ha_exact(r_huidig)))
+      message(sprintf("       📊 Na Waterspitsmuis oever- & bebouwingsanalyse: %.2f ha (Water: %.2f ha | Land: %.2f ha)",
+                      calc_ha_exact(r_huidig),
+                      calc_ha_exact(verwerkte_sporen[["water_bwk"]]),
+                      calc_ha_exact(verwerkte_sporen[["bwk_land"]])))
       next
     }
     if (is_waterspitsmuis && huidig_spoor == "B") next
     
-    # --------------------------------------------------------------------------
-    # 2-kemphaan: Plasdras-weidevogels
-    # --------------------------------------------------------------------------
-    if (tolower(bestandsnaam) %in% c("kemphaan", "kemphaan_wv", "calidrispugnax", "philomachuspugnax") &&
-        tp_naam == zelfde_spoor_types[1] && huidig_spoor == "A") {
-      message("       -> Kemphaan plasdras-archetype uitvoeren (grasland <= 100m van water/moeras + water/moeras)...")
-      r_hz_ok <- master_grid * NA_real_
-      if (!is.null(paths$huetzon) && file.exists(paths$huetzon)) {
-        f_hz_al <- hulp_align_gdal(paths$huetzon, master_grid)
-        r_hz    <- terra::rast(f_hz_al)
-        r_hz_ok <- terra::ifel(!is.na(r_hz) & r_hz > 0, 1.0, NA_real_)
-        unlink(f_hz_al); rm(r_hz)
-      }
-      r_bwk_wm       <- vul_raster_vanuit_parquet(ds_parquet, c("31", "2190", "mr", "v", "kn", "a", "da"), master_grid, waarde_vast = 1)
-      r_water_moeras <- voeg_toe_geclamped(r_bwk_wm, r_hz_ok); rm(r_bwk_wm, r_hz_ok)
-      
-      if (!is_leeg(r_water_moeras)) {
-        m_wm100  <- maak_nabijheidsmasker(r_water_moeras, 100, master_grid)
-        r_huidig <- voeg_toe_geclamped(r_water_moeras, terra::mask(r_huidig, m_wm100))
-        rm(m_wm100)
-      }
-      rm(r_water_moeras)
-      message(sprintf("       📊 Na plasdras-koppeling (<= 100m water/moeras): %.2f ha", calc_ha_exact(r_huidig)))
-    }
-    
-    # --------------------------------------------------------------------------
-    # 2-smient: Watervogels met grasland-water-asymmetrie
-    # --------------------------------------------------------------------------
+    # --- A7. Smient ---
     is_smient <- tolower(bestandsnaam) %in% c("smient", "smient_wv", "marecapenelope", "anaspenelope")
     if (is_smient && tp_naam == zelfde_spoor_types[1] && huidig_spoor == "A") {
       message("       -> Smient-archetype uitvoeren (water + Huet/watervlakken <-> grasland <= 100m, losstaand water >= 1ha)...")
@@ -1463,9 +836,7 @@ bouw_biotoop_universeel <- function(soort_naam,
     }
     if (is_smient && huidig_spoor == "B") next
     
-    # --------------------------------------------------------------------------
-    # 2-kleinerietgans: Foerageercomplex >= 50 ha op 50 m waarvan >= 80% grasland
-    # --------------------------------------------------------------------------
+    # --- A8. Kleine rietgans ---
     if (tolower(bestandsnaam) %in% c("kleinerietgans", "kleinerietgans_wv", "anserbrachyrhynchus") &&
         tp_naam == zelfde_spoor_types[1] && huidig_spoor == "A") {
       message("       -> Kleine rietgans-archetype uitvoeren (>= 50 ha op 50 m waarvan >= 80% grasland)...")
@@ -1499,9 +870,7 @@ bouw_biotoop_universeel <- function(soort_naam,
       next
     }
     
-    # --------------------------------------------------------------------------
-    # 2-platteschijfhoren: Spoor A + Spoor B op bodemtype -> 50m, min 1.0 ha
-    # --------------------------------------------------------------------------
+    # --- A9. Platte schijfhoren ---
     is_platteschijfhoren <- tolower(bestandsnaam) %in% c("platteschijfhoren", "anisusvorticulus")
     if (is_platteschijfhoren && tp_naam == zelfde_spoor_types[1] && huidig_spoor == "A") {
       message("       -> Platte schijfhoren-archetype uitvoeren (Spoor A water + Spoor B grasland/Huet op bodemtype)...")
@@ -1529,9 +898,7 @@ bouw_biotoop_universeel <- function(soort_naam,
     }
     if (is_platteschijfhoren && huidig_spoor == "B") next
     
-    # --------------------------------------------------------------------------
-    # 2-kempenseheidelibel
-    # --------------------------------------------------------------------------
+    # --- A10. Kempense heidelibel ---
     is_kempenseheidelibel <- tolower(bestandsnaam) %in% c("kempenseheidelibel", "sympetrumdepressiusculum")
     if (is_kempenseheidelibel && tp_naam == zelfde_spoor_types[1] && huidig_spoor == "A") {
       message("       -> Kempense heidelibel-archetype uitvoeren (water >= 1 ha met >= 0.8 ha moeras/ruigte <= 10m <-> land >= 2.5 ha <= 100m)...")
@@ -1578,9 +945,1195 @@ bouw_biotoop_universeel <- function(soort_naam,
     }
     if (is_kempenseheidelibel && huidig_spoor %in% c("B", "C")) next
     
-    # --------------------------------------------------------------------------
-    # SCENARIO 2h: Ecoregio-filter (inclusie "1, 2", "2..36" en exclusie "-26, -27")
-    # --------------------------------------------------------------------------
+    # ==========================================================================
+    # SECTIE 2.2: GENERIEKE HABITAT-OPBOUW & EXCLUSIES (r_huidig is hier altijd gezet)
+    # ==========================================================================
+    
+    # --- B1. LGP-basislaag indien BWK leeg is ---
+    lgp_als_basis <- FALSE
+    pad_lgp_actueel <- paths$lgp_landbouw
+    if (tolower(bestandsnaam) %in% c("europesehamster", "cricetuscricetus")) {
+      pad_lgp_5j <- here::here("data/input/Raster_Vlaanderen/lgp_hamster_min2op5jaar_10m.tif")
+      if (file.exists(pad_lgp_5j)) {
+        message("       -> Gebruik 5-jarig LGP-rotatieraster (>= 2/5 jaar) voor Europese hamster...")
+        pad_lgp_actueel <- pad_lgp_5j
+      }
+    }
+    if (is_leeg(r_huidig) && !is.na(get_param(rij, "LGP_Gewascodes", NA))) {
+      lgp_str <- sub("^\\+\\s*", "", trimws(as.character(get_param(rij, "LGP_Gewascodes", NA))))
+      codes_v <- trimws(strsplit(lgp_str, "[,; ]+")[[1]])
+      codes_v <- codes_v[codes_v != ""]
+      message(sprintf("       -> Basislaag initialiseren vanuit LGP-teelten (%s)...", paste(codes_v, collapse = ", ")))
+      
+      f_lgp_al <- hulp_align_gdal(pad_lgp_actueel, master_grid)
+      r_lgp    <- terra::rast(f_lgp_al)
+      lgp_cats <- terra::cats(r_lgp)[[1]]
+      if (!is.null(lgp_cats) && ncol(lgp_cats) >= 2) {
+        kol_id  <- colnames(lgp_cats)[1]
+        kol_lbl <- colnames(lgp_cats)[2]
+        ok_ids  <- lgp_cats[[kol_id]][trimws(as.character(lgp_cats[[kol_lbl]])) %in% codes_v]
+        try(terra::set.cats(r_lgp, layer = 1, value = NULL), silent = TRUE)
+        r_huidig <- if (length(ok_ids) > 0) terra::ifel(!is.na(r_lgp) & r_lgp %in% as.integer(ok_ids), 1.0, NA_real_) else (master_grid * NA_real_)
+      } else {
+        r_huidig <- terra::ifel(!is.na(r_lgp) & r_lgp %in% suppressWarnings(as.integer(codes_v)), 1.0, NA_real_)
+      }
+      unlink(f_lgp_al); rm(r_lgp)
+      lgp_als_basis <- TRUE
+      message(sprintf("       📊 Na LGP-initialisatie: %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- B2. GRB waternabijheid ---
+    if (isTRUE(as.logical(get_param(rij, "Gebruik_GRB_Water", FALSE)))) {
+      water_dist_m <- as.numeric(get_param(rij, "Water_Afstand_m", NA))
+      if (!is.na(water_dist_m) && water_dist_m > 0 && !is.null(paths$grb_water) && file.exists(paths$grb_water)) {
+        message(sprintf("       -> Afstandsfilter tot open water (<= %dm)...", as.integer(water_dist_m)))
+        f_grb_al  <- hulp_align_gdal(paths$grb_water, master_grid)
+        r_grb     <- terra::rast(f_grb_al)
+        r_grb_bin <- terra::ifel(!is.na(r_grb) & r_grb > 0, 1, NA)
+        unlink(f_grb_al); rm(r_grb)
+        
+        r_wat_tot   <- if ("water_bwk" %in% names(lagen_ruw)) voeg_toe_geclamped(r_grb_bin, lagen_ruw[["water_bwk"]]) else r_grb_bin
+        m_water_buf <- maak_nabijheidsmasker(r_wat_tot, water_dist_m, master_grid)
+        rm(r_grb_bin, r_wat_tot)
+        
+        r_huidig <- terra::mask(r_huidig, m_water_buf)
+        rm(m_water_buf)
+        message(sprintf("       📊 Na waternabijheidsfilter (<= %dm): %.2f ha", as.integer(water_dist_m), calc_ha_exact(r_huidig)))
+      }
+    }
+    
+    if (grepl("waterbiotoop_bwk1", tolower(tp_naam))) {
+      r_huidig <- terra::ifel(!is.na(r_huidig) & r_huidig >= 0.20, r_huidig, NA_real_)
+    }
+    
+    # --- B3. Akker-exclusie ---
+    if (isTRUE(as.logical(get_param(rij, "Filter_Akker", FALSE)))) {
+      message("       -> Akker-exclusie toepassen (^b codes uitsluiten)...")
+      r_akker_bin <- vul_raster_vanuit_parquet(ds_parquet = ds_parquet, codes_bevat = "b", master_grid = master_grid, waarde_vast = 1)
+      if (!is_leeg(r_akker_bin)) r_huidig <- terra::mask(r_huidig, r_akker_bin, inverse = TRUE)
+      rm(r_akker_bin)
+      message(sprintf("       📊 Na akker-exclusie: %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- B4. Aftrek negatieve types (not_<Type>, uitsluiting, openwater, terril) ---
+    types_not <- params_soort %>%
+      dplyr::filter(grepl("^not_", tolower(trimws(Type))) | 
+                      grepl("_notbwk$", tolower(trimws(Type))) | 
+                      (tolower(trimws(Type)) %in% c("openwater", "terril", "uitsluiting") & is.na(MinPatch_ha))) %>%
+      dplyr::pull(Type)
+    
+    not_matches <- types_not[
+      tolower(types_not) == paste0("not_", tolower(tp_naam)) |
+        tolower(types_not) == gsub("_bwk1$", "_notbwk", tolower(tp_naam)) |
+        (tolower(tp_naam) %in% c("voortplanting0", "voortplanting") & tolower(types_not) == "not_eikenbos") |
+        (params_soort$Spoor[params_soort$Type %in% types_not] == huidig_spoor)
+    ]
+    
+    r_uitsl_totaal <- NULL
+    if (length(not_matches) > 0) {
+      for (neg_tp in unique(not_matches)) {
+        if (neg_tp %in% names(lagen_ruw) && !is_leeg(lagen_ruw[[neg_tp]])) {
+          message(sprintf("       -> Aftrek negatief type '%s' van '%s'...", neg_tp, tp_naam))
+          r_neg          <- terra::ifel(is.na(lagen_ruw[[neg_tp]]), 0, lagen_ruw[[neg_tp]])
+          r_uitsl_totaal <- voeg_toe_geclamped(r_uitsl_totaal, r_neg)
+          r_huidig       <- terra::ifel(terra::clamp(r_huidig - r_neg, 0, 1.0) > 0, terra::clamp(r_huidig - r_neg, 0, 1.0), NA_real_)
+          rm(r_neg)
+        }
+      }
+    }
+    
+    # --- B5. Externe watervlakken, Huet-waterlopen, Maas, VHA & Oevers ---
+    if (isTRUE(as.logical(get_param(rij, "Gebruik_Watervlakken_Shp", FALSE))) && !is.null(pad_watervlakken)) {
+      message("       -> Externe watervlakken toevoegen...")
+      f_wv_al  <- hulp_align_gdal(pad_watervlakken, master_grid)
+      r_wv     <- terra::rast(f_wv_al)
+      r_wv_bin <- terra::ifel(!is.na(r_wv) & r_wv > 0, 1.0, NA_real_)
+      unlink(f_wv_al); rm(r_wv)
+      if (!is.null(r_uitsl_totaal) && !is_leeg(r_uitsl_totaal)) {
+        r_wv_bin <- terra::ifel(terra::clamp(r_wv_bin - r_uitsl_totaal, 0, 1.0) > 0, terra::clamp(r_wv_bin - r_uitsl_totaal, 0, 1.0), NA_real_)
+      }
+      r_huidig <- voeg_toe_geclamped(r_huidig, r_wv_bin)
+      rm(r_wv_bin)
+    }
+    
+    huet_dist_m <- as.numeric(get_param(rij, "Huet_Afstand_m", NA))
+    if (isTRUE(as.logical(get_param(rij, "Gebruik_Huetzones", FALSE))) && (is.na(huet_dist_m) || huet_dist_m <= 0)) {
+      huet_lbls <- get_param(rij, "Huet_Labels", NA)
+      if (!is.na(huet_lbls) && !is.null(paths$huetzon) && file.exists(paths$huetzon)) {
+        huet_str <- tolower(trimws(as.character(huet_lbls)))
+        if (huet_str %in% c("alle", "all", ">=1", ">= 1")) {
+          message("       -> Alle Huet-waterloopvakken toevoegen (waarde >= 1)...")
+          f_huet_al <- hulp_align_gdal(paths$huetzon, master_grid)
+          r_huet    <- terra::rast(f_huet_al)
+          m_huet    <- terra::ifel(!is.na(r_huet) & r_huet >= 1, 1.0, NA_real_)
+          unlink(f_huet_al); rm(r_huet)
+          r_huidig  <- voeg_toe_geclamped(r_huidig, m_huet); rm(m_huet)
+        } else {
+          codes_v  <- strsplit(as.character(huet_lbls), "[,; ]+")[[1]]
+          message(sprintf("       -> Huet-waterlopen toevoegen (%s)...", paste(codes_v, collapse = ", ")))
+          m_huet   <- haal_categorisch_masker(paths$huetzon, codes_v, master_grid, paths$dir_cache, "huet")
+          r_huidig <- voeg_toe_geclamped(r_huidig, m_huet); rm(m_huet)
+        }
+      }
+    }
+    
+    if (isTRUE(as.logical(get_param(rij, "Gebruik_Maas", FALSE))) && !is.null(paths$maas) && file.exists(paths$maas)) {
+      message("       -> Maas toevoegen aan watercomplex...")
+      is_vector <- grepl("\\.(shp|gpkg|geojson)$", paths$maas, ignore.case = TRUE)
+      if (is_vector) {
+        f_maas_rast <- tempfile(fileext = ".tif")
+        e <- terra::ext(master_grid)
+        qgisprocess::qgis_run_algorithm(
+          "gdal:rasterize", INPUT = paths$maas, BURN = 1, UNITS = 1, WIDTH = 10, HEIGHT = 10,
+          EXTENT = sprintf("%f,%f,%f,%f", e$xmin, e$xmax, e$ymin, e$ymax),
+          NODATA = 255, DATA_TYPE = 0, INIT = 255, OUTPUT = f_maas_rast, .quiet = TRUE
+        )
+        r_maas_raw <- terra::rast(f_maas_rast)
+        r_maas_ok  <- terra::ifel(!is.na(r_maas_raw) & r_maas_raw == 1, 1.0, NA_real_)
+        unlink(f_maas_rast); rm(r_maas_raw)
+      } else {
+        f_maas_al  <- hulp_align_gdal(paths$maas, master_grid)
+        r_maas_raw <- terra::rast(f_maas_al)
+        r_maas_ok  <- terra::ifel(!is.na(r_maas_raw) & r_maas_raw >= 1, 1.0, NA_real_)
+        unlink(f_maas_al); rm(r_maas_raw)
+      }
+      if (!is.null(r_uitsl_totaal) && !is_leeg(r_uitsl_totaal)) {
+        r_maas_ok <- terra::ifel(terra::clamp(r_maas_ok - r_uitsl_totaal, 0, 1.0) > 0, terra::clamp(r_maas_ok - r_uitsl_totaal, 0, 1.0), NA_real_)
+      }
+      r_huidig <- voeg_toe_geclamped(r_huidig, r_maas_ok)
+      rm(r_maas_ok)
+    }
+    
+    if (isTRUE(as.logical(get_param(rij, "Gebruik_VHA", FALSE)))) {
+      pad_vha <- get_path("vha_waterlopen")
+      if (!is.null(pad_vha)) {
+        message("       -> VHA-waterlopen (cat. 0, 1, 2) toevoegen...")
+        f_vha_al <- hulp_align_gdal(pad_vha, master_grid)
+        r_vha    <- terra::rast(f_vha_al)
+        m_vha    <- terra::ifel(!is.na(r_vha) & r_vha > 0, r_vha, NA_real_)
+        unlink(f_vha_al); rm(r_vha)
+        r_huidig <- voeg_toe_geclamped(r_huidig, m_vha)
+        
+        if (tolower(bestandsnaam) %in% c("europesebever", "castorfiber") &&
+            !is.null(pad_watervlakken) && file.exists(pad_watervlakken) && !is_leeg(m_vha)) {
+          message("       -> Bever-specifiek: watervlakken > 1000 m² binnen 500 m van VHA zoeken...")
+          f_wv_al <- hulp_align_gdal(pad_watervlakken, master_grid)
+          r_wv    <- terra::rast(f_wv_al)
+          m_wv    <- terra::ifel(!is.na(r_wv) & r_wv > 0, r_wv, NA_real_)
+          unlink(f_wv_al); rm(r_wv)
+          
+          if (!is_leeg(m_wv)) {
+            m_buf500    <- maak_nabijheidsmasker(m_vha, 500, master_grid)
+            r_clumps    <- clump_fast(terra::ifel(!is.na(m_wv), 1L, NA_integer_), diag = TRUE, titel = "cl_bever_wv")
+            opp_tbl     <- terra::zonal(m_wv, r_clumps, fun = "sum", na.rm = TRUE)
+            geldige_ids <- opp_tbl[opp_tbl[, 2] * 100 > 1000, 1]
+            
+            if (length(geldige_ids) > 0) {
+              r_wv_groot     <- terra::ifel(r_clumps %in% as.integer(geldige_ids), r_clumps, NA_integer_)
+              ids_binnen_500 <- unique(na.omit(as.vector(terra::values(terra::mask(r_wv_groot, m_buf500)))))
+              if (length(ids_binnen_500) > 0) {
+                m_wv_ok  <- terra::ifel(r_clumps %in% as.integer(ids_binnen_500), m_wv, NA_real_)
+                r_huidig <- voeg_toe_geclamped(r_huidig, m_wv_ok)
+                rm(m_wv_ok)
+              }
+              rm(r_wv_groot)
+            }
+            unlink(attr(r_clumps, "tmp_file"))
+            rm(r_clumps, m_buf500, opp_tbl)
+          }
+          rm(m_wv)
+        }
+        rm(m_vha)
+        message(sprintf("       📊 Na toevoegen VHA-hydrografie: %.2f ha", calc_ha_exact(r_huidig)))
+      }
+    }
+    
+    min_oever_l <- as.numeric(dplyr::coalesce(
+      as.numeric(get_param(rij, "Min_Rand_Lengte_m", NA)),
+      as.numeric(get_param(rij, "Min_Oever_Lengte_m", NA)), 0
+    ))
+    oever_zoom_m <- as.numeric(dplyr::coalesce(
+      as.numeric(get_param(rij, "Randzone_Diepte_m", NA)),
+      as.numeric(get_param(rij, "Grens_Afstand_m", NA)), 20
+    ))
+    
+    if (!is.na(min_oever_l) && min_oever_l > 0 && is.na(get_param(rij, "Grens_Met_Type", NA)) && 
+        !is.null(pad_watervlakken) && file.exists(pad_watervlakken)) {
+      message(sprintf("       -> Oeveranalyse: Watergrenzen isoleren en toetsen op >= %dm lengte...", as.integer(min_oever_l)))
+      f_cache_oevers <- file.path(paths$dir_cache, sprintf("oevers_gevalideerd_%dm.tif", as.integer(min_oever_l)))
+      
+      if (file.exists(f_cache_oevers) && !force_overwrite) {
+        r_oever_ok <- terra::rast(f_cache_oevers)
+      } else {
+        f_wv_al   <- hulp_align_gdal(pad_watervlakken, master_grid)
+        r_wv      <- terra::rast(f_wv_al)
+        r_w       <- terra::ifel(!is.na(r_wv) & r_wv > 0, 1, 0)
+        r_l       <- terra::ifel(is.na(r_wv) | r_wv == 0, 1, 0)
+        unlink(f_wv_al); rm(r_wv)
+        
+        f_b1 <- tempfile(fileext = ".tif"); f_b2 <- tempfile(fileext = ".tif")
+        bnd_w <- terra::boundaries(r_w, classes = FALSE, inner = TRUE, filename = f_b1, overwrite = TRUE)
+        bnd_l <- terra::boundaries(r_l, classes = FALSE, inner = TRUE, filename = f_b2, overwrite = TRUE)
+        r_oev_raw <- terra::ifel((bnd_w == 1 | bnd_l == 1), 1, NA)
+        unlink(c(f_b1, f_b2)); rm(r_w, r_l, bnd_w, bnd_l)
+        
+        mask_oev25  <- maak_nabijheidsmasker(r_oev_raw, 25, master_grid)
+        cl_oevers   <- clump_fast(mask_oev25, diag = FALSE, titel = "cl_oevers"); rm(mask_oev25)
+        cl_oev_only <- terra::mask(cl_oevers, r_oev_raw)
+        unlink(attr(cl_oevers, "tmp_file")); rm(r_oev_raw, cl_oevers)
+        
+        min_pixels_oever <- ceiling(min_oever_l / 10)
+        dt_oev <- data.table::as.data.table(terra::freq(cl_oev_only)); setnames(dt_oev, c("layer", "ID", "count"))
+        valide_oev_ids <- dt_oev[!is.na(ID) & ID > 0 & count >= min_pixels_oever, ID]; rm(dt_oev)
+        
+        r_oever_ok <- if (length(valide_oev_ids) > 0) terra::ifel(cl_oev_only %in% as.integer(valide_oev_ids), 1, NA) else (master_grid * NA_real_)
+        rm(cl_oev_only)
+        terra::writeRaster(r_oever_ok, f_cache_oevers, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+      }
+      
+      if (!is_leeg(r_oever_ok)) {
+        mask_zone20 <- maak_nabijheidsmasker(r_oever_ok, oever_zoom_m, master_grid)
+        r_huidig    <- terra::mask(r_huidig, mask_zone20)
+        rm(mask_zone20)
+      } else {
+        r_huidig <- master_grid * NA_real_
+      }
+      rm(r_oever_ok)
+      message(sprintf("       📊 Na oeverlijntoets (>= %dm) en %dm oeverstrook: %.2f ha", as.integer(min_oever_l), as.integer(oever_zoom_m), calc_ha_exact(r_huidig)))
+    }
+    
+    # --- B6. LGP Gewassen ---
+    lgp_codes <- get_param(rij, "LGP_Gewascodes", NA)
+    if (!is.na(lgp_codes) && !lgp_als_basis) {
+      lgp_str     <- trimws(as.character(lgp_codes))
+      is_additief <- grepl("^\\+", lgp_str)
+      if (is_additief) lgp_str <- sub("^\\+\\s*", "", lgp_str)
+      codes_v <- strsplit(lgp_str, "[,; ]+")[[1]]
+      message(sprintf("       -> LGP-landbouwgewassen %s (%s)...", if (is_additief) "additief toevoegen" else "filteren als doorsnede", paste(codes_v, collapse = ", ")))
+      m_lgp    <- haal_categorisch_masker(pad_lgp_actueel, codes_v, master_grid, paths$dir_cache, "lgp")
+      r_huidig <- if (is_additief) voeg_toe_geclamped(r_huidig, m_lgp) else terra::mask(r_huidig, m_lgp)
+      message(sprintf("       📊 Na LGP-bewerking: %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- B7. Groenkaart integratie & Verbossingsfilter ---
+    if (isTRUE(as.logical(get_param(rij, "Gebruik_Groenkaart", FALSE))) && !is.null(paths$groenkaart) && file.exists(paths$groenkaart)) {
+      bos_drempel <- as.numeric(get_param(rij, "Groenkaart_Drempel_m2", NA))
+      bos_buf_m   <- as.numeric(dplyr::coalesce(
+        as.numeric(get_param(rij, "Randzone_Diepte_m", NA)),
+        as.numeric(get_param(rij, "Grens_Afstand_m", NA)), 0
+      ))
+      
+      # TAK A: Verbossingsfilter op aaneengesloten clusters
+      if (!is.na(bos_drempel) && bos_drempel > 0) {
+        message(sprintf("       -> Verbossingsfilter: Boscomplexen >= %d m² uitsluiten (buffer: %dm)...", as.integer(bos_drempel), as.integer(bos_buf_m)))
+        f_cache_bos <- file.path(paths$dir_cache, sprintf("masker_bos_%dm2_%dm.tif", as.integer(bos_drempel), as.integer(bos_buf_m)))
+        
+        if (file.exists(f_cache_bos) && !force_overwrite) {
+          m_bos_stoor <- terra::rast(f_cache_bos)
+        } else {
+          f_gr_al <- hulp_align_gdal(paths$groenkaart, master_grid)
+          r_gr    <- terra::rast(f_gr_al)
+          r_b1    <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1, NA)
+          unlink(f_gr_al); rm(r_gr)
+          
+          if ("bwkbos" %in% names(lagen_ruw)) {
+            r_bwkbos_buiten <- terra::ifel(!is.na(r_huidig), NA, lagen_ruw[["bwkbos"]])
+            r_b1            <- terra::cover(terra::ifel(!is.na(r_bwkbos_buiten) & r_bwkbos_buiten > 0, 1, NA), r_b1)
+            rm(r_bwkbos_buiten)
+          }
+          
+          cl_b <- clump_fast(r_b1, diag = FALSE, titel = "cl_bos_groot"); rm(r_b1)
+          min_cellen_bos <- ceiling(bos_drempel / 100)
+          dt_b <- data.table::as.data.table(terra::freq(cl_b)); setnames(dt_b, c("layer", "ID", "count"))
+          grote_ids <- dt_b[!is.na(ID) & ID > 0 & count >= min_cellen_bos, ID]; rm(dt_b)
+          
+          if (length(grote_ids) > 0) {
+            r_bos_groot <- terra::ifel(cl_b %in% as.integer(grote_ids), 1, NA)
+            m_bos_stoor <- if (bos_buf_m > 0) maak_nabijheidsmasker(r_bos_groot, bos_buf_m, master_grid) else r_bos_groot
+            rm(r_bos_groot)
+          } else {
+            m_bos_stoor <- master_grid * NA_real_
+          }
+          unlink(attr(cl_b, "tmp_file")); rm(cl_b)
+          terra::writeRaster(m_bos_stoor, f_cache_bos, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+        }
+        r_huidig <- terra::mask(r_huidig, m_bos_stoor, inverse = TRUE)
+        message(sprintf("       📊 Na verbossingsfilter (>= %d m² + %dm buffer): %.2f ha", as.integer(bos_drempel), as.integer(bos_buf_m), calc_ha_exact(r_huidig)))
+        
+        # TAK B: Directe hooggroenuitsluiting
+      } else if (!is.na(bos_drempel) && bos_drempel == 0) {
+        message("       -> Directe hooggroenuitsluiting (alle bomen klasse 1 uitsluiten)...")
+        f_gr_al <- hulp_align_gdal(paths$groenkaart, master_grid)
+        r_gr    <- terra::rast(f_gr_al)
+        m_bomen <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1, NA)
+        unlink(f_gr_al); rm(r_gr)
+        
+        if (bos_buf_m > 0 && !is_leeg(m_bomen)) {
+          m_bomen <- maak_nabijheidsmasker(m_bomen, bos_buf_m, master_grid)
+        }
+        r_huidig <- terra::mask(r_huidig, m_bomen, inverse = TRUE)
+        rm(m_bomen)
+        
+        if (tolower(bestandsnaam) %in% c("gladdeslang", "coronellaaustriaca") && !is_leeg(r_huidig)) {
+          message("       -> Gladde slang-specifiek: aangrenzend hooggroen binnen 50 m als bosrand toevoegen...")
+          f_gr_al2    <- hulp_align_gdal(paths$groenkaart, master_grid)
+          r_gr2       <- terra::rast(f_gr_al2)
+          r_bomen50   <- terra::ifel(!is.na(r_gr2) & r_gr2 == 1, 1.0, NA_real_)
+          unlink(f_gr_al2); rm(r_gr2)
+          m_50m       <- maak_nabijheidsmasker(r_huidig, 50, master_grid)
+          r_huidig    <- voeg_toe_geclamped(r_huidig, terra::mask(r_bomen50, m_50m))
+          rm(r_bomen50, m_50m)
+        }
+        message(sprintf("       📊 Na directe hooggroenuitsluiting: %.2f ha", calc_ha_exact(r_huidig)))
+        
+        # TAK C: Additief toevoegen (-1 = alle bomen, -2 = bomenrijen/KLE)
+      } else if (!is.na(bos_drempel) && bos_drempel < 0) {
+        f_gr_al <- hulp_align_gdal(paths$groenkaart, master_grid)
+        r_gr    <- terra::rast(f_gr_al)
+        
+        if (bos_drempel == -2) {
+          message("       -> Groenkaart bomenrijen/KLE (klasse 1 binnen 10m van open groen) additief toevoegen...")
+          f_cache_kle <- file.path(paths$dir_cache, "masker_groenkaart_kle_bomen.tif")
+          if (file.exists(f_cache_kle) && !force_overwrite) {
+            m_bomen_add <- terra::rast(f_cache_kle)
+          } else {
+            r_b1        <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1, NA)
+            r_op        <- terra::ifel(!is.na(r_gr) & (r_gr %in% c(2, 3, 4)), 1, NA)
+            m_op10      <- maak_nabijheidsmasker(r_op, 10, master_grid)
+            m_bomen_add <- terra::mask(r_b1, m_op10)
+            rm(r_b1, r_op, m_op10)
+            terra::writeRaster(m_bomen_add, f_cache_kle, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+          }
+        } else {
+          message("       -> Groenkaart klasse 1 (alle bomen/ooibos) additief toevoegen...")
+          m_bomen_add <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1.0, NA_real_)
+        }
+        unlink(f_gr_al); rm(r_gr)
+        
+        if (!is.null(r_uitsl_totaal) && !is_leeg(r_uitsl_totaal)) {
+          m_bomen_add <- terra::ifel(terra::clamp(m_bomen_add - r_uitsl_totaal, 0, 1.0) > 0, terra::clamp(m_bomen_add - r_uitsl_totaal, 0, 1.0), NA_real_)
+        }
+        if (tolower(bestandsnaam) %in% c("vermiljoenkever", "cucujuscinnaberinus")) {
+          verwerkte_sporen[["bwk_alluviaal_bos"]] <- r_huidig
+          verwerkte_sporen[["groenkaart_ooibos"]] <- m_bomen_add
+        }
+        r_huidig <- voeg_toe_geclamped(r_huidig, m_bomen_add)
+        rm(m_bomen_add)
+        message(sprintf("       📊 Na additieve Groenkaart-toevoeging: %.2f ha", calc_ha_exact(r_huidig)))
+        
+        # TAK D: Positieve verificatie
+      } else {
+        if (tolower(bestandsnaam) %in% c("eikelmuis", "eliomysquercinus")) {
+          message("       -> Positieve verificatie met Groenkaart (>= 2 pixels van 1x1m hooggroen klasse 1 per 10x10m cel)...")
+          f_cache_gr2px <- file.path(paths$dir_cache, "masker_groenkaart_10m_min2px_bomen.tif")
+          if (file.exists(f_cache_gr2px) && !force_overwrite &&
+              terra::compareGeom(suppressWarnings(terra::rast(f_cache_gr2px)), master_grid, stopOnError = FALSE) &&
+              !is_leeg(suppressWarnings(terra::rast(f_cache_gr2px)))) {
+            m_bos1 <- terra::rast(f_cache_gr2px)
+          } else {
+            r_gr_src <- terra::rast(paths$groenkaart)
+            try(terra::coltab(r_gr_src) <- NULL, silent = TRUE)
+            if (round(terra::res(r_gr_src)[1]) == 1) {
+              e_mg   <- terra::ext(master_grid)
+              e_gr   <- terra::ext(r_gr_src)
+              e_werk <- terra::intersect(e_mg, e_gr)
+              
+              x_cuts    <- round(seq(e_werk$xmin, e_werk$xmax, length.out = 9) / 10) * 10
+              x_cuts[1] <- e_werk$xmin; x_cuts[9] <- e_werk$xmax
+              
+              tegel_bestanden <- character(8)
+              for (k in 1:8) {
+                f_teg     <- tempfile(fileext = ".tif")
+                e_sub     <- terra::ext(x_cuts[k], x_cuts[k + 1], e_werk$ymin, e_werk$ymax)
+                r_sub_1m  <- terra::crop(r_gr_src, e_sub, snap = "near")
+                r_sub_bin <- terra::ifel(r_sub_1m == 1, 1L, 0L)
+                rm(r_sub_1m)
+                r_sub_10m <- terra::aggregate(r_sub_bin, fact = 10, fun = "sum", na.rm = TRUE)
+                rm(r_sub_bin)
+                r_sub_ok  <- terra::ifel(r_sub_10m >= 2, 1L, NA_integer_)
+                rm(r_sub_10m)
+                terra::writeRaster(r_sub_ok, f_teg, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+                rm(r_sub_ok); gc()
+                tegel_bestanden[k] <- f_teg
+              }
+              
+              r_mos_10m <- do.call(terra::merge, lapply(tegel_bestanden, terra::rast))
+              m_bos1    <- terra::resample(r_mos_10m, master_grid, method = "near")
+              m_bos1    <- terra::ifel(!is.na(m_bos1) & m_bos1 == 1, 1L, NA_integer_)
+              if (!is_leeg(m_bos1)) {
+                terra::writeRaster(m_bos1, f_cache_gr2px, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+              }
+              unlink(tegel_bestanden); rm(r_mos_10m); gc()
+            } else {
+              f_gr_al <- hulp_align_gdal(paths$groenkaart, master_grid)
+              r_gr    <- terra::rast(f_gr_al)
+              m_bos1  <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1L, NA_integer_)
+              unlink(f_gr_al); rm(r_gr)
+              terra::writeRaster(m_bos1, f_cache_gr2px, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+            }
+            rm(r_gr_src)
+          }
+          r_huidig <- terra::mask(r_huidig, m_bos1)
+          rm(m_bos1)
+          message(sprintf("       📊 Na Groenkaart hooggroen-filter (>= 2m²/cel): %.2f ha", calc_ha_exact(r_huidig)))
+        } else {
+          message("       -> Positieve verificatie met Groenkaart (strikt klasse 1: opgaand bos)...")
+          f_gr_al  <- hulp_align_gdal(paths$groenkaart, master_grid)
+          r_gr     <- terra::rast(f_gr_al)
+          m_bos1   <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1.0, NA)
+          unlink(f_gr_al); rm(r_gr)
+          r_huidig <- terra::mask(r_huidig, m_bos1)
+          rm(m_bos1)
+        }
+      }
+    }
+    
+    # ==========================================================================
+    # SECTIE 2.3: SOORTSPECIFIEKE VERFIJNINGEN OP r_huidig (vóór bodem/clustering)
+    # ==========================================================================
+    
+    # --- C1. Blauwe kiekendief (wintervogel: 2025 LGP hoofdteelt/vanggewas/bufferstrook + MAS-openheidskaart) ---
+    if (tolower(bestandsnaam) %in% c("blauwekiekendief_wv", "circuscyaneus_wv") && tolower(trimws(tp_naam)) == "foerageer") {
+      message("       -> Blauwe kiekendief (wv): 2025 LGP (hoofdteelt, vanggewassen/nateelt & bufferstroken) + MAS-openheidskaart (HOL=3 & OL=4)...")
+      
+      lgp_codes_bk <- c(
+        34L, 60L, 63L, 81L, 82L, 98L, 601L, 634L, 635L, 643L, 647L, 648L,
+        655L, 657L, 658L, 659L, 660L, 661L, 662L, 700L, 721L, 722L, 723L,
+        731L, 732L, 744L, 745L, 749L, 955L, 9828L, 9829L, 9831L
+      )
+      
+      f_lgp_bk_cache <- file.path(paths$dir_cache, "lgp_blauwekiekendief_2025_10m.tif")
+      if (file.exists(f_lgp_bk_cache) && !force_overwrite &&
+          terra::compareGeom(suppressWarnings(terra::rast(f_lgp_bk_cache)), master_grid, stopOnError = FALSE)) {
+        message("       -> [CACHE] 2025 LGP-foerageerlaag (hoofdteelt + vanggewassen + bufferstroken) ingeladen...")
+        r_lgp_bk <- terra::rast(f_lgp_bk_cache)
+      } else {
+        f_shp_lgp <- get_path("lgp_shp", fallback = here::here("data/input/ASCI Files/Landbouwgebruikspercelen_2025_-_Voorlopig_(extractie_23-10-2025).shp"))
+        if (is.null(f_shp_lgp) || !file.exists(f_shp_lgp)) {
+          stop("❌ 2025 LGP shapefile niet gevonden op: ", f_shp_lgp)
+        }
+        v_all <- terra::vect(f_shp_lgp)
+        sel <- (suppressWarnings(as.integer(v_all$GWSCOD_H))  %in% lgp_codes_bk) |
+          (suppressWarnings(as.integer(v_all$GWSCOD_N))  %in% lgp_codes_bk) |
+          (suppressWarnings(as.integer(v_all$GWSCOD_N2)) %in% lgp_codes_bk) |
+          grepl("ECJ|ECN", v_all$GESP_PM, ignore.case = TRUE)
+        
+        v_sel    <- v_all[which(sel), ]
+        r_lgp_bk <- terra::rasterize(v_sel, master_grid, field = 1L, cover = TRUE)
+        r_lgp_bk[r_lgp_bk <= 0] <- NA_real_
+        terra::writeRaster(r_lgp_bk, f_lgp_bk_cache, overwrite = TRUE, datatype = "FLT4S", gdal = "COMPRESS=LZW")
+        rm(v_all, v_sel); gc()
+      }
+      
+      # 1. Voeg BWK-foerageerfractie en 2025 LGP-fractie samen (max. 1.0 per cel)
+      r_huidig <- voeg_toe_geclamped(r_huidig, r_lgp_bk)
+      message(sprintf("       📊 Na fusie BWK + 2025 LGP (hoofdteelt, vanggewas, bufferstroken): %.2f ha", calc_ha_exact(r_huidig)))
+      
+      # 2. Maskeer met MAS-openheidskaart: enkel Halfopen (3) en Open landschap (4)
+      f_open <- get_path("mas_openheid", fallback = here::here("data/input/Raster_Vlaanderen/openness300m_chm_res25_c300_mean_vlaanderen_classified.tif"))
+      if (is.null(f_open) || !file.exists(f_open)) {
+        stop("❌ MAS-openheidskaart niet gevonden op: ", f_open)
+      }
+      f_cache_open <- file.path(paths$dir_cache, "masker_mas_openheid_3_4_10m.tif")
+      if (file.exists(f_cache_open) && !force_overwrite &&
+          terra::compareGeom(suppressWarnings(terra::rast(f_cache_open)), master_grid, stopOnError = FALSE)) {
+        m_open_bk <- terra::rast(f_cache_open)
+      } else {
+        r_open_10m <- terra::resample(terra::rast(f_open), master_grid, method = "near")
+        m_open_bk  <- terra::ifel(!is.na(r_open_10m) & (r_open_10m %in% c(3L, 4L)), 1L, NA_integer_)
+        rm(r_open_10m)
+        terra::writeRaster(m_open_bk, f_cache_open, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+      }
+      
+      r_huidig <- terra::mask(r_huidig, m_open_bk)
+      rm(r_lgp_bk, m_open_bk); gc()
+      message(sprintf("       📊 Na MAS-openheidsfilter (HOL=3 & OL=4): %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- C2. Amfibie (500 m koppeling struweel & kruidenlaag + poelen <= 0.40 ha) ---
+    if (tolower(bestandsnaam) %in% c("boomkikker", "hylaarborea", "heikikker", "ranaarvalis",
+                                     "kamsalamander", "trituruscristatus", "knoflookpad", "pelobatesfuscus",
+                                     "poelkikker", "pelophylaxlessonae", "rugstreeppad", "epidaleacalamita",
+                                     "bufocalamita", "vroedmeesterpad", "alytesobstetricans") &&
+        huidig_spoor == "A" && !is.null(pad_watervlakken)) {
+      message("       -> Amfibie-specifiek: kleine watervlakken (<= 0.40 ha op 5m) toevoegen...")
+      f_wv_al <- hulp_align_gdal(pad_watervlakken, master_grid)
+      r_wv    <- terra::rast(f_wv_al)
+      m_wv    <- terra::ifel(!is.na(r_wv) & r_wv > 0, r_wv, NA_real_)
+      unlink(f_wv_al); rm(r_wv)
+      
+      if (!is_leeg(m_wv)) {
+        res_wv_all <- cluster_filter_universeel(m_wv, m_wv, min_opp_ha = 0, afstand_m = 5, werkelijk = TRUE)
+        cl_wv      <- res_wv_all$clusters
+        df_wv      <- terra::zonal(m_wv, cl_wv, fun = "sum", na.rm = TRUE)
+        ok_wv_ids  <- df_wv[df_wv[, 2] * 0.01 <= 0.40, 1]
+        if (length(ok_wv_ids) > 0) {
+          m_wv_klein <- terra::mask(m_wv, cl_wv %in% as.integer(ok_wv_ids))
+          r_huidig   <- voeg_toe_geclamped(r_huidig, m_wv_klein)
+          rm(m_wv_klein)
+        }
+        rm(res_wv_all, cl_wv, df_wv)
+      }
+      rm(m_wv)
+    }
+    
+    if (tolower(bestandsnaam) %in% c("boomkikker", "hylaarborea") &&
+        huidig_spoor == "B" && "landbiotoop_hms" %in% names(lagen_ruw) && "landbiotoop_k" %in% names(lagen_ruw)) {
+      message("       -> Boomkikker-specifiek: struweel (k) en kruidenlaag (hms) wederzijds koppelen binnen 500 m...")
+      res_bk500 <- hulp_wederzijdse_koppeling(
+        laag_a = lagen_ruw[["landbiotoop_hms"]], laag_b = lagen_ruw[["landbiotoop_k"]],
+        dist_a_m = 500, dist_b_m = 500, master_grid = master_grid
+      )
+      r_huidig <- voeg_toe_geclamped(res_bk500$laag_a_gekoppeld, res_bk500$laag_b_gekoppeld)
+      rm(res_bk500)
+    }
+    
+    # --- C3. Vermiljoenkever (gladde beukenbossen fa/fb/fe/fs uitsluiten) ---
+    if (tolower(bestandsnaam) %in% c("vermiljoenkever", "cucujuscinnaberinus") && tolower(trimws(tp_naam)) == "voortplanting") {
+      message("       -> Vermiljoenkever-specifiek: gladde beukenbossen (fa, fb, fe, fs) uitsluiten...")
+      r_beuk <- vul_raster_vanuit_parquet(
+        ds_parquet  = ds_parquet,
+        codes_bevat = c("fa", "fb", "fe", "fs"),
+        master_grid = master_grid,
+        waarde_vast = 1
+      )
+      if (!is_leeg(r_beuk)) {
+        r_b_neg        <- terra::ifel(is.na(r_beuk), 0, r_beuk)
+        r_uitsl_totaal <- voeg_toe_geclamped(r_uitsl_totaal, r_b_neg)
+        r_huidig       <- terra::ifel(terra::clamp(r_huidig - r_b_neg, 0, 1.0) > 0, terra::clamp(r_huidig - r_b_neg, 0, 1.0), NA_real_)
+        for (sub_nm in intersect(c("bwk_alluviaal_bos", "groenkaart_ooibos"), names(verwerkte_sporen))) {
+          verwerkte_sporen[[sub_nm]] <- terra::ifel(terra::clamp(verwerkte_sporen[[sub_nm]] - r_b_neg, 0, 1.0) > 0,
+                                                    terra::clamp(verwerkte_sporen[[sub_nm]] - r_b_neg, 0, 1.0), NA_real_)
+        }
+        rm(r_b_neg)
+      }
+      rm(r_beuk)
+      message(sprintf("       📊 Na uitsluiting gladde beukenbossen: %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- C4. Vliegend hert (loofbosranden + woonwijken met hooggroen/parken/KLE/boomgaarden, droge bodems) ---
+    if (tolower(bestandsnaam) %in% c("vliegendhert", "lucanuscervus") && tolower(trimws(tp_naam)) == "voortplanting") {
+      message("       -> Vliegend hert-filter: loofbosranden (50m) + hooggroen in woonwijken/parken/houtkanten/boomgaarden op droge hellende oud-bosregio's...")
+      
+      # 1. Hooggroen (klasse 1) minus naald- en broekbossen (pa, pi, pm, pp, rbbppm, vm, 91E0, vn, vo, vt, 91D0)
+      f_gr_al   <- hulp_align_gdal(paths$groenkaart, master_grid)
+      r_gr      <- terra::rast(f_gr_al)
+      r_gr_hoog <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1.0, NA_real_)
+      r_gr_open <- terra::ifel(!is.na(r_gr) & (r_gr %in% c(2, 3, 4)), 1.0, NA_real_)
+      unlink(f_gr_al); rm(r_gr)
+      
+      r_nb_broek <- vul_raster_vanuit_parquet(
+        ds_parquet  = ds_parquet,
+        codes_bevat = c("pa", "pi", "pm", "pp", "rbbppm", "vm", "91E0", "vn", "vo", "vt", "91D0"),
+        master_grid = master_grid,
+        waarde_vast = 1
+      )
+      if (!is_leeg(r_nb_broek)) {
+        r_gr_hoog <- terra::mask(r_gr_hoog, terra::ifel(!is.na(r_nb_broek) & r_nb_broek > 0, 1L, NA_integer_), inverse = TRUE)
+      }
+      rm(r_nb_broek)
+      
+      # 2. Regiokader: hellingen >= 4° (<= 1.000 m) + oud bos (<= 1.000 m voor bosranden, <= 2.000 m voor woonwijken/parken/KLE)
+      pad_ob  <- get_path("bosleeftijd", "oudbos", "oud_bos", fallback = here::here("data/input/Raster_Vlaanderen/vlaanderen_bosleeftijd_10m.tif"))
+      pad_hel <- get_path("helling_4gr", "hellingen", "helling", fallback = here::here("data/input/Raster_Vlaanderen/vliegend_hert_4gr_DTMVLII_10m_comp.tif"))
+      
+      m_ob1000 <- master_grid * NA_integer_
+      m_ob2000 <- master_grid * NA_integer_
+      if (!is.null(pad_ob) && file.exists(pad_ob)) {
+        paths$bosleeftijd <- pad_ob
+        m_ob1000 <- maak_oudbos_continuiteit_masker(1000, master_grid, paths, force_overwrite)
+        m_ob2000 <- maak_oudbos_continuiteit_masker(2000, master_grid, paths, force_overwrite)
+      }
+      
+      m_hel1000 <- master_grid * NA_integer_
+      if (!is.null(pad_hel) && file.exists(pad_hel)) {
+        f_cache_h10 <- file.path(paths$dir_cache, "masker_helling_4gr_1000m.tif")
+        if (file.exists(f_cache_h10) && !force_overwrite &&
+            terra::compareGeom(suppressWarnings(terra::rast(f_cache_h10)), master_grid, stopOnError = FALSE)) {
+          m_hel1000 <- terra::rast(f_cache_h10)
+        } else {
+          f_hel_al  <- hulp_align_gdal(pad_hel, master_grid)
+          r_hel_raw <- terra::rast(f_hel_al)
+          r_hel_bin <- terra::ifel(!is.na(r_hel_raw) & r_hel_raw == 1, 1L, NA_integer_)
+          unlink(f_hel_al); rm(r_hel_raw)
+          m_hel1000 <- maak_nabijheidsmasker(r_hel_bin, 1000, master_grid)
+          rm(r_hel_bin)
+          terra::writeRaster(m_hel1000, f_cache_h10, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+        }
+      }
+      
+      # 3A. PIJLER 1: Bosranden van grote loofbossen (>= 10 ha) langs open ruimte (>= 2.5 ha), 50 m breed
+      r_hoog_p1 <- r_gr_hoog
+      if (!is_leeg(m_ob1000) && !is_leeg(m_hel1000)) {
+        r_hoog_p1 <- terra::mask(r_hoog_p1, terra::ifel((!is.na(m_ob1000) & m_ob1000 == 1L) & (!is.na(m_hel1000) & m_hel1000 == 1L), 1L, NA_integer_))
+      }
+      r_bossen3 <- cluster_filter_universeel(r_hoog_p1, r_hoog_p1, min_opp_ha = 10.0, afstand_m = 50, werkelijk = TRUE)$raster
+      r_open1   <- cluster_filter_universeel(r_gr_open, r_gr_open, min_opp_ha = 2.5,  afstand_m = 50, werkelijk = TRUE)$raster
+      rm(r_hoog_p1, r_gr_open); gc()
+      
+      r_pijler_bosrand <- master_grid * NA_real_
+      if (!is_leeg(r_bossen3) && !is_leeg(r_open1)) {
+        m_open10   <- maak_nabijheidsmasker(r_open1, 10, master_grid)
+        m_bos10    <- maak_nabijheidsmasker(r_bossen3, 10, master_grid)
+        r_bosrand  <- voeg_toe_geclamped(terra::mask(r_bossen3, m_open10), terra::mask(r_open1, m_bos10))
+        rm(m_open10, m_bos10, r_open1)
+        
+        r_leef2    <- cluster_filter_universeel(r_bosrand, r_bosrand, min_opp_ha = 0.20, afstand_m = 15, werkelijk = TRUE)$raster
+        if (!is_leeg(r_leef2)) {
+          m_rand50         <- maak_nabijheidsmasker(r_leef2, 50, master_grid)
+          r_bosrand3       <- terra::mask(r_bossen3, m_rand50)
+          r_pijler_bosrand <- voeg_toe_geclamped(r_bosrand, r_bosrand3)
+          rm(m_rand50, r_bosrand3)
+        }
+        rm(r_bosrand, r_leef2)
+      } else {
+        rm(r_open1)
+      }
+      rm(r_bossen3); gc()
+      
+      # 3B. PIJLER 2: Woonwijken met hooggroen, parken, houtkanten, hoogstamboomgaarden & kleine hellingbosjes (<= 2.000m oud bos + <= 1.000m helling >= 4°)
+      r_hoog_p2 <- r_gr_hoog
+      if (!is_leeg(m_ob2000) && !is_leeg(m_hel1000)) {
+        r_hoog_p2 <- terra::mask(r_hoog_p2, terra::ifel((!is.na(m_ob2000) & m_ob2000 == 1L) & (!is.na(m_hel1000) & m_hel1000 == 1L), 1L, NA_integer_))
+      }
+      rm(r_gr_hoog, m_ob1000, m_ob2000, m_hel1000); gc()
+      
+      r_vh_kle <- vul_raster_vanuit_parquet(
+        ds_parquet  = ds_parquet,
+        codes_bevat = c("ua", "ur", "ut", "kp", "kp+", "kpk", "kj", "kj+", "kh", "kh+", "kb", "kb+", "kt", "kw", "k", "qa", "qs", "qe", "qf"),
+        master_grid = master_grid,
+        waarde_vast = 1
+      )
+      r_pijler_kle <- master_grid * NA_real_
+      if (!is_leeg(r_hoog_p2) && !is_leeg(r_vh_kle)) {
+        r_kle_hoog <- terra::mask(r_hoog_p2, terra::ifel(!is.na(r_vh_kle) & r_vh_kle > 0, 1L, NA_integer_))
+        r_kle_cl   <- cluster_filter_universeel(r_kle_hoog, r_kle_hoog, min_opp_ha = 0.5, afstand_m = 50, werkelijk = TRUE)$raster
+        if (!is_leeg(r_kle_cl)) {
+          # Compacte buffer van 10 m rond hooggroen (voorkomt dichtsmeren van straten en bebouwing)
+          r_pijler_kle <- terra::ifel(!is.na(maak_nabijheidsmasker(r_kle_cl, 10, master_grid)), 1.0, NA_real_)
+        }
+        rm(r_kle_hoog, r_kle_cl)
+      }
+      rm(r_hoog_p2, r_vh_kle); gc()
+      
+      # 4. Voeg beide pijlers samen en pas compacte snippersluiting (15 m) toe
+      r_comb_vh <- voeg_toe_geclamped(r_pijler_bosrand, r_pijler_kle)
+      if (!is_leeg(r_comb_vh)) {
+        r_huidig <- sluit_habitat_vlakken(r_comb_vh, 15, master_grid, buffer_waarde = 0.5)
+      } else {
+        r_huidig <- master_grid * NA_real_
+      }
+      
+      verwerkte_sporen[["bwk_bosrand"]]   <- r_pijler_bosrand
+      verwerkte_sporen[["hooggroen_kle"]] <- r_pijler_kle
+      rm(r_pijler_bosrand, r_pijler_kle, r_comb_vh); gc()
+      message(sprintf("       📊 Na Vliegend hert-analyse (bosranden + woonwijken/parken/KLE/boomgaarden): %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- C5. Juchtleerkever (Historische continuïteit LU continuity_2022_M3 + habitatvlakken) ---
+    if (tolower(bestandsnaam) %in% c("juchtleerkever", "osmodermaeremita") && tolower(trimws(tp_naam)) == "voortplanting") {
+      message("       -> Juchtleerkever-filter: historische continuïteit (LU continuity 2022) + parken, oude bosranden, hoogstamboomgaarden & gebufferde houtkanten...")
+      
+      # 1. Historische continuïteitsmaskers uit LU continuity_2022_M3.sdat (eenmalig cachen op master_grid)
+      pad_hist <- get_path("lu_continuity", "historisch_landgebruik", fallback = here::here("data/input/ASCI Files/LU continuity_2022_M3.sdat"))
+      f_cache_hist_bos <- file.path(paths$dir_cache, "masker_juchtleer_hist_bos_boomgaard_v2.tif")
+      f_cache_hist_oud <- file.path(paths$dir_cache, "masker_juchtleer_hist_oud_cultuur_v2.tif")
+      
+      if (file.exists(f_cache_hist_bos) && file.exists(f_cache_hist_oud) && !force_overwrite &&
+          terra::compareGeom(suppressWarnings(terra::rast(f_cache_hist_bos)), master_grid, stopOnError = FALSE)) {
+        m_hist_bos_bg <- terra::rast(f_cache_hist_bos)
+        m_hist_oud_cl <- terra::rast(f_cache_hist_oud)
+      } else {
+        if (is.null(pad_hist) || !file.exists(pad_hist)) {
+          stop("❌ Historisch landgebruik (.sdat) niet gevonden op: ", pad_hist)
+        }
+        r_hist_raw <- terra::rast(pad_hist)
+        try(terra::coltab(r_hist_raw) <- NULL, silent = TRUE)
+        try(terra::set.cats(r_hist_raw, layer = 1, value = NULL), silent = TRUE)
+        
+        if (!terra::compareGeom(r_hist_raw, master_grid, stopOnError = FALSE)) {
+          f_hist_al  <- hulp_align_gdal(pad_hist, master_grid)
+          r_hist_raw <- terra::rast(f_hist_al)
+          try(terra::coltab(r_hist_raw) <- NULL, silent = TRUE)
+          try(terra::set.cats(r_hist_raw, layer = 1, value = NULL), silent = TRUE)
+        }
+        
+        # A. Bos- of boomgaardcontinuïteit sinds minstens 1969 (3300/8800), 1873 (3330/8880) of Ferraris (3333/8888)
+        codes_bos_bg <- c(3300L, 3330L, 3333L, 8800L, 8880L, 8888L)
+        m_hist_bos_bg <- terra::ifel(!is.na(r_hist_raw) & (r_hist_raw %in% codes_bos_bg), 1L, NA_integer_)
+        
+        # B. Oud onbebouwd cultuurlandschap (bos, boomgaard, grasland of akker continu sinds minstens 1873: 1110/1111, 3330/3333, 4440/4444, 8880/8888)
+        codes_oud_cult <- c(1110L, 1111L, 3300L, 3330L, 3333L, 4440L, 4444L, 8800L, 8880L, 8888L)
+        m_hist_oud_cl  <- terra::ifel(!is.na(r_hist_raw) & (r_hist_raw %in% codes_oud_cult), 1L, NA_integer_)
+        
+        terra::writeRaster(m_hist_bos_bg, f_cache_hist_bos, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+        terra::writeRaster(m_hist_oud_cl, f_cache_hist_oud, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+        rm(r_hist_raw); gc()
+      }
+      
+      # 2. Groenkaart hooggroen (klasse 1) & open ruimte (klassen 2, 3, 4)
+      f_gr_al   <- hulp_align_gdal(paths$groenkaart, master_grid)
+      r_gr      <- terra::rast(f_gr_al)
+      r_gr_hoog <- terra::ifel(!is.na(r_gr) & r_gr == 1, 1.0, NA_real_)
+      r_gr_open <- terra::ifel(!is.na(r_gr) & (r_gr %in% c(2, 3, 4)), 1.0, NA_real_)
+      unlink(f_gr_al); rm(r_gr)
+      
+      # 3. Parken & oude bosranden (zonder naald-, broek- of populierenbos) gekoppeld aan historische bos/boomgaardcontinuïteit
+      r_uitsl_bos <- vul_raster_vanuit_parquet(
+        ds_parquet  = ds_parquet,
+        codes_bevat = c("pa", "pi", "pm", "pp", "rbbppm", "vm", "91E0", "vn", "vo", "vt", "91D0", "l", "lh"),
+        master_grid = master_grid,
+        waarde_vast = 1
+      )
+      r_loof_hoog <- r_gr_hoog
+      if (!is_leeg(r_uitsl_bos)) {
+        r_loof_hoog <- terra::mask(r_loof_hoog, terra::ifel(!is.na(r_uitsl_bos) & r_uitsl_bos > 0, 1L, NA_integer_), inverse = TRUE)
+      }
+      rm(r_uitsl_bos)
+      
+      # 30 m zonnige buitenrand van loofbossen + parken op historisch continu bos/boomgaard (of historische kasteelparken)
+      m_open15     <- maak_nabijheidsmasker(r_gr_open, 15, master_grid)
+      r_rand_open  <- terra::mask(r_loof_hoog, m_open15)
+      m_rand30     <- maak_nabijheidsmasker(r_rand_open, 30, master_grid)
+      r_bosrand_jl <- terra::mask(r_loof_hoog, m_rand30)
+      rm(m_open15, r_rand_open, m_rand30, r_gr_open)
+      
+      r_park_bwk <- vul_raster_vanuit_parquet(
+        ds_parquet  = ds_parquet,
+        codes_bevat = c("kp", "kp+", "kpk", "kpk+", "ua"),
+        master_grid = master_grid,
+        waarde_vast = 1
+      )
+      # Kasteelparken (kp/kpk) mogen zowel op historisch bos/boomgaard (33xx/88xx) als historisch park/tuin (2220/2222) liggen
+      r_park_en_bosrand <- voeg_toe_geclamped(r_bosrand_jl, terra::mask(r_loof_hoog, terra::ifel(!is.na(r_park_bwk) & r_park_bwk > 0, 1L, NA_integer_)))
+      r_kern_hist       <- terra::mask(r_park_en_bosrand, m_hist_bos_bg)
+      rm(r_bosrand_jl, r_park_bwk, r_park_en_bosrand, r_loof_hoog); gc()
+      
+      # 4. Hoogstamboomgaarden (kj, kj+) met hooggroen + historische continuïteit (of goed ontwikkelde kj+)
+      r_kj_all  <- vul_raster_vanuit_parquet(ds_parquet = ds_parquet, codes_bevat = c("kj", "kj+"), master_grid = master_grid, waarde_vast = 1)
+      r_kj_plus <- vul_raster_vanuit_parquet(ds_parquet = ds_parquet, codes_bevat = c("kj+"), master_grid = master_grid, waarde_vast = 1)
+      r_bg_hist <- terra::mask(terra::mask(r_gr_hoog, terra::ifel(!is.na(r_kj_all) & r_kj_all > 0, 1L, NA_integer_)), m_hist_bos_bg)
+      r_bg_plus <- terra::mask(r_gr_hoog, terra::ifel(!is.na(r_kj_plus) & r_kj_plus > 0, 1L, NA_integer_))
+      r_boomgaard_jl <- voeg_toe_geclamped(r_bg_hist, r_bg_plus)
+      rm(r_kj_all, r_kj_plus, r_bg_hist, r_bg_plus); gc()
+      
+      # 5. Houtkanten & bomenrijen (kh, kh+, kb, kb+) in oud cultuurlandschap, gebufferd met 15m tot volwaardig leefgebied
+      r_kle_bwk <- vul_raster_vanuit_parquet(
+        ds_parquet  = ds_parquet,
+        codes_bevat = c("kh", "kh+", "kb", "kb+"),
+        master_grid = master_grid,
+        waarde_vast = 1
+      )
+      r_kle_jl <- master_grid * NA_real_
+      if (!is_leeg(r_kle_bwk)) {
+        r_kle_punten <- terra::mask(terra::mask(r_gr_hoog, terra::ifel(!is.na(r_kle_bwk) & r_kle_bwk > 0, 1L, NA_integer_)), m_hist_oud_cl)
+        if (!is_leeg(r_kle_punten)) {
+          # Buffer van 15m rond houtkanten/knotbomenrijen zodat smalle lijnen volwaardige habitatstroken vormen
+          r_kle_jl <- terra::ifel(!is.na(maak_nabijheidsmasker(r_kle_punten, 15, master_grid)), 1.0, NA_real_)
+        }
+        rm(r_kle_punten)
+      }
+      rm(r_kle_bwk, r_gr_hoog, m_hist_bos_bg, m_hist_oud_cl); gc()
+      
+      # Combineer alle 3 pijlers
+      r_huidig <- voeg_toe_geclamped(voeg_toe_geclamped(r_kern_hist, r_boomgaard_jl), r_kle_jl)
+      verwerkte_sporen[["park_oud_bosrand"]]    <- r_kern_hist
+      verwerkte_sporen[["hoogstamboomgaard"]]   <- r_boomgaard_jl
+      verwerkte_sporen[["houtkanten_gebufferd"]] <- r_kle_jl
+      rm(r_kern_hist, r_boomgaard_jl, r_kle_jl); gc()
+      message(sprintf("       📊 Na Juchtleerkever-analyse (historische continuïteit + habitatvlakken): %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- C6. Kemphaan (plasdras grasland <= 100m van water/moeras) ---
+    if (tolower(bestandsnaam) %in% c("kemphaan", "kemphaan_wv", "calidrispugnax", "philomachuspugnax") &&
+        tp_naam == zelfde_spoor_types[1] && huidig_spoor == "A") {
+      message("       -> Kemphaan plasdras-archetype uitvoeren (grasland <= 100m van water/moeras + water/moeras)...")
+      r_hz_ok <- master_grid * NA_real_
+      if (!is.null(paths$huetzon) && file.exists(paths$huetzon)) {
+        f_hz_al <- hulp_align_gdal(paths$huetzon, master_grid)
+        r_hz    <- terra::rast(f_hz_al)
+        r_hz_ok <- terra::ifel(!is.na(r_hz) & r_hz > 0, 1.0, NA_real_)
+        unlink(f_hz_al); rm(r_hz)
+      }
+      r_bwk_wm       <- vul_raster_vanuit_parquet(ds_parquet = ds_parquet, codes_bevat = c("31", "2190", "mr", "v", "kn", "a", "da"), master_grid = master_grid, waarde_vast = 1)
+      r_water_moeras <- voeg_toe_geclamped(r_bwk_wm, r_hz_ok); rm(r_bwk_wm, r_hz_ok)
+      
+      if (!is_leeg(r_water_moeras)) {
+        m_wm100  <- maak_nabijheidsmasker(r_water_moeras, 100, master_grid)
+        r_huidig <- voeg_toe_geclamped(r_water_moeras, terra::mask(r_huidig, m_wm100))
+        rm(m_wm100)
+      }
+      rm(r_water_moeras)
+      message(sprintf("       📊 Na plasdras-koppeling (<= 100m water/moeras): %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- C7. Kleine mantelmeeuw (kust <= 5km vs. binnenland kmo/industrie langs waterloop) ---
+    if (tolower(bestandsnaam) %in% c("kleinemantelmeeuw", "larusfuscus") && tolower(trimws(tp_naam)) == "voortplanting" && !is_leeg(r_huidig)) {
+      kust_m <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "Kust_Buffer_m", NA)), 5000))
+      wl_m   <- as.numeric(dplyr::coalesce(huet_dist_m, 150))
+      message(sprintf("       -> Kleine mantelmeeuw-filter: kust (<= %dm) vs. binnenland (kmo/industrie <= %dm van waterloop)...", as.integer(kust_m), as.integer(wl_m)))
+      
+      m_kust    <- maak_kustregio_masker(kust_m, ds_parquet, master_grid, paths, force_overwrite)
+      r_vp_kust <- terra::mask(r_huidig, m_kust)
+      
+      r_kmo_bin <- vul_raster_vanuit_parquet(ds_parquet = ds_parquet, codes_bevat = c("ui", "ku", "kz"), master_grid = master_grid, waarde_vast = 1)
+      r_kmo_bin <- terra::mask(r_kmo_bin, m_kust, inverse = TRUE)
+      r_kmo_bin <- terra::mask(r_kmo_bin, terra::ifel(!is.na(r_huidig) & r_huidig > 0, 1L, NA_integer_))
+      
+      m_wl_buf  <- maak_waterloop_nabijheidsmasker(wl_m, master_grid, paths, huet_labels = c("Rg", "Rzg", "Rw", "B", "K", "P"), incl_vha_grb = TRUE)
+      r_kmo_bin <- terra::mask(r_kmo_bin, m_wl_buf)
+      rm(m_kust, m_wl_buf)
+      
+      r_huidig <- voeg_toe_geclamped(r_vp_kust, r_kmo_bin)
+      rm(r_vp_kust, r_kmo_bin); gc()
+      message(sprintf("       📊 Na Kleine mantelmeeuw splitsing: %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # ==========================================================================
+    # SECTIE 2.4: ABIOTISCHE FILTERS, REGIO'S, BUFFERS & CLUSTERING
+    # ==========================================================================
+    
+    # --- D1. Bodem-, overstromings- en Huet-valleicriteria ---
+    heeft_drain   <- isTRUE(as.logical(get_param(rij, "Gebruik_Drainage", FALSE))) && !is.na(get_param(rij, "Drainage_Codes", NA))
+    heeft_ovstr   <- isTRUE(as.logical(get_param(rij, "Gebruik_Overstroming", FALSE))) && !is.na(get_param(rij, "Overstroming_Codes", NA))
+    heeft_prof    <- !is.na(get_param(rij, "Profiel_Codes", NA))
+    heeft_huet_af <- !is.na(huet_dist_m) && huet_dist_m > 0
+    
+    ovstr_val     <- trimws(as.character(get_param(rij, "Overstroming_Codes", "")))
+    is_droog_arch <- (ovstr_val == "0")
+    is_wetland    <- grepl("wetland|actwet", tolower(ovstr_val))
+    
+    if (is_droog_arch) {
+      if (heeft_ovstr && !is.null(paths$overstroming) && file.exists(paths$overstroming)) {
+        message("       -> Inundatiegevoelige gronden uitsluiten (enkel niet-overstroombaar klasse 0)...")
+        f_ov_al  <- hulp_align_gdal(paths$overstroming, master_grid)
+        r_ov     <- terra::rast(f_ov_al)
+        m_droog  <- terra::ifel(is.na(r_ov) | r_ov == 0, 1, NA)
+        unlink(f_ov_al)
+        r_huidig <- terra::mask(r_huidig, m_droog)
+        rm(r_ov, m_droog)
+      }
+      if (heeft_prof) {
+        codes_p   <- trimws(strsplit(as.character(get_param(rij, "Profiel_Codes", NA)), "[,; ]+")[[1]])
+        codes_p   <- codes_p[codes_p != ""]
+        pad_bodem <- if (!is.null(paths$textuur) && file.exists(paths$textuur)) paths$textuur else paths$profiel
+        f_bod_al  <- hulp_align_gdal(pad_bodem, master_grid)
+        r_bod     <- terra::rast(f_bod_al)
+        bod_cats  <- terra::cats(r_bod)[[1]]
+        if (!is.null(bod_cats) && ncol(bod_cats) >= 2) {
+          ok_b_ids <- bod_cats[[1]][trimws(as.character(bod_cats[[2]])) %in% codes_p]
+          try(terra::set.cats(r_bod, layer = 1, value = NULL), silent = TRUE)
+          m_leem   <- if (length(ok_b_ids) > 0) terra::ifel(!is.na(r_bod) & r_bod %in% as.integer(ok_b_ids), 1L, NA_integer_) else (master_grid * NA_integer_)
+        } else {
+          m_leem   <- terra::ifel(!is.na(r_bod) & r_bod %in% suppressWarnings(as.integer(codes_p)), 1L, NA_integer_)
+        }
+        unlink(f_bod_al); rm(r_bod)
+        r_huidig  <- terra::mask(r_huidig, m_leem)
+        rm(m_leem)
+      }
+      message(sprintf("       📊 Na bodem- en overstromingsfilter: %.2f ha", calc_ha_exact(r_huidig)))
+      
+    } else if (is_wetland || heeft_drain || heeft_ovstr || heeft_prof || heeft_huet_af) {
+      drain_str_raw <- trimws(as.character(get_param(rij, "Drainage_Codes", "")))
+      delen_d       <- trimws(strsplit(drain_str_raw, "[,;]+")[[1]])
+      delen_d       <- delen_d[delen_d != "" & toupper(delen_d) != "NA"]
+      is_neg_drain  <- length(delen_d) > 0 && all(grepl("^[!-]", delen_d))
+      
+      if (heeft_drain && is_neg_drain && !is_wetland && !heeft_ovstr && !heeft_huet_af) {
+        neg_codes_d <- sub("^[!-]\\s*", "", delen_d)
+        pad_drain   <- get_path("drainage", fallback = here::here("data/input/Raster_Vlaanderen/vlaanderen_drainage_n2khab_10m.tif"))
+        if (!is.null(pad_drain) && file.exists(pad_drain)) {
+          message(sprintf("       -> Natte drainageklassen uitsluiten (%s)...", paste(neg_codes_d, collapse = ", ")))
+          f_cache_dr_nat <- file.path(paths$dir_cache, "masker_drainage_nat_8_15.tif")
+          if (file.exists(f_cache_dr_nat) && !force_overwrite &&
+              terra::compareGeom(suppressWarnings(terra::rast(f_cache_dr_nat)), master_grid, stopOnError = FALSE)) {
+            m_nat <- terra::rast(f_cache_dr_nat)
+          } else {
+            f_dr_al <- hulp_align_gdal(pad_drain, master_grid)
+            r_dr    <- terra::rast(f_dr_al)
+            dr_cats <- terra::cats(r_dr)[[1]]
+            nat_ids <- c(8L:15L)
+            if (!is.null(dr_cats) && ncol(dr_cats) >= 2) {
+              ids_lbl <- dr_cats[[1]][trimws(as.character(dr_cats[[2]])) %in% neg_codes_d]
+              if (length(ids_lbl) > 0) nat_ids <- as.integer(ids_lbl)
+            }
+            try(terra::set.cats(r_dr, layer = 1, value = NULL), silent = TRUE)
+            m_nat <- terra::ifel(!is.na(r_dr) & (r_dr %in% nat_ids), 1L, NA_integer_)
+            unlink(f_dr_al); rm(r_dr)
+            terra::writeRaster(m_nat, f_cache_dr_nat, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+          }
+          if (!is_leeg(m_nat)) {
+            r_huidig <- terra::mask(r_huidig, m_nat, inverse = TRUE)
+          }
+          rm(m_nat)
+          message(sprintf("       📊 Na drainage-exclusie: %.2f ha", calc_ha_exact(r_huidig)))
+        }
+      } else {
+        m_vallei <- master_grid * NA_real_
+        
+        if (is_wetland) {
+          if (!is.null(paths$wetland) && file.exists(paths$wetland)) {
+            f_wet_al  <- hulp_align_gdal(paths$wetland, master_grid)
+            r_wet_raw <- terra::rast(f_wet_al)
+            m_wet     <- terra::ifel(!is.na(r_wet_raw) & (r_wet_raw %in% c(50:81, 120) | r_wet_raw > 0), 1, NA)
+            unlink(f_wet_al); rm(r_wet_raw)
+            m_vallei  <- terra::cover(m_vallei, m_wet); rm(m_wet)
+          } else {
+            m_w100   <- maak_waterloop_nabijheidsmasker(100, master_grid, paths)
+            m_vallei <- terra::cover(m_vallei, m_w100); rm(m_w100)
+            if (!is.null(paths$drainage) && file.exists(paths$drainage)) {
+              m_d_fb   <- haal_categorisch_masker(paths$drainage, c("e", "f", "g", "h", "i", "e-f", "h-i", "e-i"), master_grid, paths$dir_cache, "drainage")
+              m_vallei <- terra::cover(m_vallei, m_d_fb); rm(m_d_fb)
+            }
+          }
+        }
+        
+        if (heeft_drain && !is_wetland) {
+          pad_drain <- get_path("drainage", fallback = here::here("data/input/Raster_Vlaanderen/vlaanderen_drainage_n2khab_10m.tif"))
+          if (!is.null(pad_drain) && file.exists(pad_drain)) {
+            m_d <- haal_categorisch_masker(pad_drain, delen_d, master_grid, paths$dir_cache, "drainage")
+            if (is_leeg(m_d) && any(delen_d %in% c("e", "e-f", "e-i", "f", "g", "h", "h-i", "i"))) {
+              f_dr_al <- hulp_align_gdal(pad_drain, master_grid)
+              r_dr    <- terra::rast(f_dr_al)
+              try(terra::set.cats(r_dr, layer = 1, value = NULL), silent = TRUE)
+              m_d     <- terra::ifel(!is.na(r_dr) & (r_dr %in% c(8L:15L)), 1L, NA_integer_)
+              unlink(f_dr_al); rm(r_dr)
+            }
+            m_vallei <- terra::cover(m_vallei, m_d); rm(m_d)
+          }
+        }
+        
+        if (heeft_ovstr && !is_wetland) {
+          pad_ov <- get_path("overstroming", "overstroming_raster")
+          if (!is.null(pad_ov) && file.exists(pad_ov)) {
+            codes_o <- strsplit(as.character(get_param(rij, "Overstroming_Codes", NA)), "[,; ]+")[[1]]
+            if (tolower(codes_o[1]) %in% c("fluviaal", "alle", "all", ">0")) {
+              f_ov_al <- hulp_align_gdal(pad_ov, master_grid)
+              r_ov    <- terra::rast(f_ov_al)
+              m_o     <- terra::ifel(!is.na(r_ov) & r_ov > 0, 1, NA)
+              unlink(f_ov_al); rm(r_ov)
+            } else {
+              m_o <- haal_categorisch_masker(pad_ov, codes_o, master_grid, paths$dir_cache, "overstroming")
+            }
+            m_vallei <- terra::cover(m_vallei, m_o); rm(m_o)
+          }
+        }
+        
+        if (heeft_prof) {
+          codes_p  <- strsplit(as.character(get_param(rij, "Profiel_Codes", NA)), "[,; ]+")[[1]]
+          m_p      <- haal_categorisch_masker(paths$profiel, codes_p, master_grid, paths$dir_cache, "profiel")
+          m_vallei <- terra::cover(m_vallei, m_p); rm(m_p)
+        }
+        
+        if (heeft_huet_af && !is.null(paths$huetzon) && file.exists(paths$huetzon)) {
+          huet_lbls_af <- get_param(rij, "Huet_Labels", NA)
+          lbls_v <- if (!is.na(huet_lbls_af)) trimws(strsplit(as.character(huet_lbls_af), "[,; ]+")[[1]]) else c("Rg", "Rzg", "Rw", "B", "K", "P")
+          lbls_v <- lbls_v[lbls_v != ""]
+          message(sprintf("       -> Alluviale oeverzone langs Huet-waterlopen (%s, <= %dm) meenemen...", paste(lbls_v, collapse = ", "), as.integer(huet_dist_m)))
+          
+          # Haal raster-ID's op uit de originele Huet-RAT vóór GDAL-alignment
+          r_hz_orig <- terra::rast(paths$huetzon)
+          hz_cats   <- terra::cats(r_hz_orig)[[1]]
+          rm(r_hz_orig)
+          
+          hz_ids <- suppressWarnings(as.integer(lbls_v))
+          hz_ids <- hz_ids[!is.na(hz_ids)]
+          if (!is.null(hz_cats) && ncol(hz_cats) >= 2) {
+            ids_uit_rat <- hz_cats[[1]][tolower(trimws(as.character(hz_cats[[2]]))) %in% tolower(lbls_v)]
+            hz_ids      <- unique(c(hz_ids, as.integer(ids_uit_rat)))
+          }
+          
+          if (length(hz_ids) > 0) {
+            f_hz_al  <- hulp_align_gdal(paths$huetzon, master_grid)
+            r_hz_al  <- terra::rast(f_hz_al)
+            try(terra::set.cats(r_hz_al, layer = 1, value = NULL), silent = TRUE)
+            m_hz_raw <- terra::ifel(!is.na(r_hz_al) & (r_hz_al %in% hz_ids), 1L, NA_integer_)
+            unlink(f_hz_al); rm(r_hz_al)
+            
+            if (!is_leeg(m_hz_raw)) {
+              m_hz_af  <- maak_nabijheidsmasker(m_hz_raw, huet_dist_m, master_grid)
+              m_vallei <- terra::cover(m_vallei, m_hz_af)
+              rm(m_hz_af)
+            }
+            rm(m_hz_raw)
+          }
+        }
+        
+        message("       -> Gecombineerde alluviale/valleitest toepassen...")
+        r_huidig <- terra::mask(r_huidig, m_vallei)
+        rm(m_vallei)
+        message(sprintf("       📊 Na valleitest: %.2f ha", calc_ha_exact(r_huidig)))
+      }
+    }
+    
+    # --- D2. Historische continuïteit (Excel-kolom 'OudBos_Afstand_m') ---
+    oudbos_dist_m <- as.numeric(get_param(rij, "OudBos_Afstand_m", NA))
+    if (!is.na(oudbos_dist_m) && oudbos_dist_m >= 0 && !is_leeg(r_huidig)) {
+      message(sprintf("       -> Historische continuïteitstoets (<= %dm van oud bos / historisch landgebruik)...", as.integer(oudbos_dist_m)))
+      m_ob_cont <- maak_oudbos_continuiteit_masker(oudbos_dist_m, master_grid, paths, force_overwrite)
+      if (!is_leeg(m_ob_cont)) {
+        r_huidig <- terra::mask(r_huidig, m_ob_cont)
+      }
+      rm(m_ob_cont)
+      message(sprintf("       📊 Na historische continuïteitstoets: %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- D3. Kustregio-filter (Excel-kolommen 'Kust_Buffer_m' & 'Kust_Watervlakken_Min_m2') ---
+    kust_buf_m <- as.numeric(get_param(rij, "Kust_Buffer_m", NA))
+    if (!is.na(kust_buf_m) && kust_buf_m > 0 && !(tolower(bestandsnaam) %in% c("kleinemantelmeeuw", "larusfuscus"))) {
+      message(sprintf("       -> Kustregio-filter toepassen (Ecoregio 1-2 + <= %dm van zee)...", as.integer(kust_buf_m)))
+      m_kust_reg <- maak_kustregio_masker(kust_buf_m, ds_parquet, master_grid, paths, force_overwrite)
+      
+      kust_wv_min_m2 <- as.numeric(get_param(rij, "Kust_Watervlakken_Min_m2", NA))
+      if (!is.na(kust_wv_min_m2) && kust_wv_min_m2 > 0) {
+        message(sprintf("       -> Kustwatervlakken >= %d m² (>= 20m breed) binnen %dm van zee toevoegen...", as.integer(kust_wv_min_m2), as.integer(kust_buf_m)))
+        r_wv_all  <- haal_stilstaande_watervlakken(20, kust_wv_min_m2, master_grid, paths, force_overwrite)
+        r_wv_kust <- terra::mask(r_wv_all, m_kust_reg)
+        r_huidig  <- voeg_toe_geclamped(r_huidig, r_wv_kust)
+        rm(r_wv_all, r_wv_kust)
+      }
+      
+      r_huidig <- terra::mask(r_huidig, m_kust_reg)
+      rm(m_kust_reg)
+      message(sprintf("       📊 Na kustregio-filter: %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- D4. Lijn- & snippersluiting (Excel-kolom 'Sluit_Buffer_m') ---
+    sluit_buf_m <- as.numeric(get_param(rij, "Sluit_Buffer_m", NA))
+    if (!is.na(sluit_buf_m) && sluit_buf_m > 0 && !is_leeg(r_huidig)) {
+      message(sprintf("       -> Lijn- & snippersluiting toepassen (%dm habitatbuffer)...", as.integer(sluit_buf_m)))
+      r_huidig <- sluit_habitat_vlakken(r_huidig, sluit_buf_m, master_grid, r_uitsl = r_uitsl_totaal, buffer_waarde = 0.5)
+      message(sprintf("       📊 Na habitat-sluiting (%dm): %.2f ha", as.integer(sluit_buf_m), calc_ha_exact(r_huidig)))
+    }
+    
+    # --- D5. Grensmaas-uitsluiting voor Strandplevier ---
+    if (tolower(bestandsnaam) %in% c("strandplevier", "charadriusalexandrinus") && !is_leeg(r_huidig)) {
+      r_x      <- terra::init(master_grid, "x")
+      r_huidig <- terra::ifel(r_x <= 230000, r_huidig, NA_real_)
+      rm(r_x)
+    }
+    
+    # --- D6. Morfologische opening ---
+    min_straal <- as.numeric(get_param(rij, "Min_Breedte_Straal_m", 0))
+    if (!is.na(min_straal) && min_straal > 0 && !is_leeg(r_huidig)) {
+      breedte_m <- min_straal * 2
+      message(sprintf("       -> Morfologische opening (min. breedte %dm)...", as.integer(breedte_m)))
+      r_huidig <- hulp_morfologische_opening(r_huidig, diameter_m = breedte_m, master_grid = master_grid)
+    }
+    
+    # --- D7. Negatieve Bebouwings- en Wegenbuffers ---
+    buf_bebouw_m <- as.numeric(get_param(rij, "Bebouwing_Buffer_m", 0))
+    if (isTRUE(as.logical(get_param(rij, "Gebruik_Bebouwing", FALSE))) && buf_bebouw_m > 0) {
+      bebouw_min_ha  <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "Bebouwing_MinOpp_ha", NA)), 1.5))
+      m_bebouw_stoor <- maak_bebouwingsmasker(
+        min_opp_ha = bebouw_min_ha, buf_m = buf_bebouw_m, afstand_cl_m = 50,
+        ds_parquet = ds_parquet, master_grid = master_grid, paths = paths, force_overwrite = force_overwrite
+      )
+      r_huidig <- terra::mask(r_huidig, m_bebouw_stoor, inverse = TRUE)
+      rm(m_bebouw_stoor)
+      message(sprintf("       📊 Na bebouwingsbuffer: %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    buf_wegen_m <- as.numeric(get_param(rij, "Wegen_Buffer_m", 0))
+    if (isTRUE(as.logical(get_param(rij, "Gebruik_Wegen", FALSE))) && buf_wegen_m > 0 && 
+        !is.null(paths$grb_wegen) && file.exists(paths$grb_wegen)) {
+      f_cache_wegen    <- file.path(paths$dir_cache, sprintf("masker_wegen_stoor_%dm.tif", as.integer(buf_wegen_m)))
+      is_valid_cache_w <- FALSE
+      if (file.exists(f_cache_wegen) && !force_overwrite) {
+        test_rw <- suppressWarnings(terra::rast(f_cache_wegen))
+        if (terra::compareGeom(test_rw, master_grid, stopOnError = FALSE)) {
+          is_valid_cache_w <- TRUE
+          m_weg_stoor      <- test_rw
+          message(sprintf("       -> [CACHE] Wegenbuffer (%dm) ingeladen...", as.integer(buf_wegen_m)))
+        }
+      }
+      if (!is_valid_cache_w) {
+        message(sprintf("       -> Wegenbuffer genereren (snelwegen / gescheiden rijbanen, %dm)...", as.integer(buf_wegen_m)))
+        f_w_al <- hulp_align_gdal(paths$grb_wegen, master_grid)
+        r_w    <- terra::rast(f_w_al)
+        w_cats <- terra::cats(r_w)[[1]]
+        ids_w  <- integer(0)
+        if (!is.null(w_cats)) {
+          kol_l <- colnames(w_cats)[tolower(colnames(w_cats)) %in% c("label", "omschrijving")][1]
+          kol_v <- colnames(w_cats)[tolower(colnames(w_cats)) %in% c("value", "id")][1]
+          if (is.na(kol_v)) kol_v <- 1
+          if (!is.na(kol_l)) ids_w <- w_cats[[kol_v]][grepl("autosnelweg|gescheiden rijbanen", tolower(w_cats[[kol_l]]))]
+        }
+        r_w_bin     <- terra::ifel(!is.na(r_w) & r_w %in% ids_w, 1, NA)
+        unlink(f_w_al); rm(r_w)
+        m_weg_stoor <- maak_nabijheidsmasker(r_w_bin, buf_wegen_m, master_grid)
+        rm(r_w_bin)
+        terra::writeRaster(m_weg_stoor, f_cache_wegen, overwrite = TRUE, datatype = "INT1U", gdal = "COMPRESS=LZW")
+      }
+      r_huidig <- terra::mask(r_huidig, m_weg_stoor, inverse = TRUE)
+      message(sprintf("       📊 Na wegenbuffer: %.2f ha", calc_ha_exact(r_huidig)))
+    }
+    
+    # --- D8. Richtinggevende voorfilter ---
+    grens_moment_val <- tolower(trimws(get_param(rij, "Grens_Moment", "")))
+    if (grens_moment_val == "voor_clustering") {
+      ref_tp_raw  <- get_param(rij, "Grens_Met_Type", NA)
+      grens_m_raw <- get_param(rij, "Grens_Afstand_m", 0)
+      if (!is.na(ref_tp_raw)) {
+        ref_types <- trimws(strsplit(as.character(ref_tp_raw), "[,;]+")[[1]])
+        afstanden <- as.numeric(trimws(strsplit(as.character(grens_m_raw), "[,;]+")[[1]]))
+        if (length(afstanden) < length(ref_types)) afstanden <- rep(afstanden[1], length(ref_types))
+        
+        for (k in seq_along(ref_types)) {
+          ref_tp     <- ref_types[k]
+          grens_m    <- afstanden[k]
+          r_ref_bron <- if (ref_tp %in% names(verwerkte_sporen)) verwerkte_sporen[[ref_tp]] else (if (ref_tp %in% names(lagen_ruw)) lagen_ruw[[ref_tp]] else NULL)
+          if (!is.null(r_ref_bron) && grens_m > 0) {
+            message(sprintf("       -> Voorfilter: '%s' beperken tot binnen %dm van '%s'...", tp_naam, as.integer(grens_m), ref_tp))
+            m_ref    <- maak_nabijheidsmasker(r_ref_bron, grens_m, master_grid)
+            r_huidig <- if (!is_leeg(m_ref)) terra::mask(r_huidig, m_ref) else (master_grid * NA_real_)
+            rm(m_ref)
+            message(sprintf("       📊 Na voorfilter (%s binnen %dm %s): %.2f ha", tp_naam, as.integer(grens_m), ref_tp, calc_ha_exact(r_huidig)))
+          }
+        }
+      }
+    }
+    
+    # --- D9. 3-schillen rietmoerastoets (Roerdomp) ---
+    rij_openw <- params_gesorteerd %>% dplyr::filter(tolower(Type) == "openwater") %>% dplyr::slice(1)
+    rij_riet  <- params_gesorteerd %>% dplyr::filter(tolower(Type) == "rietland") %>% dplyr::slice(1)
+    is_rietmoeras_complex <- nrow(rij_openw) > 0 && nrow(rij_riet) > 0 && 
+      !is.na(get_param(rij_openw, "Kern_MinOpp_ha", NA)) && 
+      !is.na(get_param(rij_riet, "Kern_MinOpp_ha", NA)) && 
+      !is.na(get_param(rij, "Water_Afstand_m", NA))
+    
+    if (is_rietmoeras_complex && "openwater" %in% names(lagen_ruw) && "rietland" %in% names(lagen_ruw)) {
+      message("       -> 3-schillen rietmoerasanalyse uitvoeren (water >= 10ha, rietkern >= 0.5ha, ecotoon >= 0.5ha)...")
+      drempel_w_ha  <- as.numeric(get_param(rij_openw, "Kern_MinOpp_ha", 10.0))
+      drempel_rk_ha <- as.numeric(get_param(rij_riet, "Kern_MinOpp_ha", 0.5))
+      schil_buf_m   <- as.numeric(get_param(rij, "Water_Afstand_m", 100))
+      
+      r_w_raw <- lagen_ruw[["openwater"]]
+      r_w10   <- cluster_filter_universeel(r_w_raw, r_w_raw, min_opp_ha = drempel_w_ha, afstand_m = 50, werkelijk = TRUE)$raster
+      m_w100  <- maak_nabijheidsmasker(r_w10, schil_buf_m, master_grid); rm(r_w10)
+      r_huidig <- if (!is_leeg(m_w100)) terra::mask(r_huidig, m_w100) else (master_grid * NA_real_)
+      rm(m_w100)
+      
+      r_r_raw <- lagen_ruw[["rietland"]]
+      m_r10   <- maak_nabijheidsmasker(r_r_raw, 10, master_grid)
+      if (!is_leeg(m_r10)) {
+        r_wk    <- terra::mask(r_w_raw, m_r10); rm(m_r10)
+        r_wk_ok <- cluster_filter_universeel(r_wk, r_wk, min_opp_ha = drempel_rk_ha, afstand_m = 50, werkelijk = TRUE)$raster
+        m_wk100 <- maak_nabijheidsmasker(r_wk_ok, schil_buf_m, master_grid); rm(r_wk, r_wk_ok)
+        r_huidig <- if (!is_leeg(m_wk100)) terra::mask(r_huidig, m_wk100) else (master_grid * NA_real_)
+        rm(m_wk100)
+      } else {
+        r_huidig <- master_grid * NA_real_
+      }
+      
+      r_rk_ok <- cluster_filter_universeel(r_r_raw, r_r_raw, min_opp_ha = drempel_rk_ha, afstand_m = 50, werkelijk = TRUE)$raster
+      m_rk100 <- maak_nabijheidsmasker(r_rk_ok, schil_buf_m, master_grid); rm(r_rk_ok)
+      r_huidig <- if (!is_leeg(m_rk100)) terra::mask(r_huidig, m_rk100) else (master_grid * NA_real_)
+      rm(m_rk100)
+      message(sprintf("       📊 Na 3 rietmoeras-schillen (elk <= %dm): %.2f ha", as.integer(schil_buf_m), calc_ha_exact(r_huidig)))
+    }
+    
+    # --- D10. Ecoregio-filter ---
     eco_val <- trimws(as.character(get_param(rij, "Ecoregio", get_param(rij, "Ecoregio_Codes", ""))))
     if (eco_val != "" && !is.na(eco_val) && toupper(eco_val) != "NA") {
       pad_eco <- get_path("ecoregio", fallback = here::here("data/input/Raster_Vlaanderen/vlaanderen_ecoregio_10m.tif"))
@@ -1610,9 +2163,9 @@ bouw_biotoop_universeel <- function(soort_naam,
       }
     }
     
-    # --------------------------------------------------------------------------
-    # 2L. Clustering en oppervlakte-drempel per spoor / deelhabitat
-    # --------------------------------------------------------------------------
+    # ==========================================================================
+    # SECTIE 2.5: CLUSTERING & OPPERVLAKTE-DREMPEL PER SPOOR
+    # ==========================================================================
     min_opp_ha  <- as.numeric(dplyr::coalesce(
       as.numeric(get_param(rij, "MinPatch_ha", NA)),
       as.numeric(get_param(rij, "Min_Patch_ha", NA)),
@@ -1886,7 +2439,7 @@ bouw_biotoop_universeel <- function(soort_naam,
       cl_huidig <- master_grid * NA_real_
     }
     
-    # SCENARIO 2g: Dynamische kustweidevogel-toets
+    # Dynamische kustweidevogel-toets
     heeft_slik <- "slik_schor" %in% names(lagen_ruw)
     heeft_ven  <- "vennen_water" %in% names(lagen_ruw)
     if ((heeft_slik || heeft_ven) && !is_leeg(cl_huidig)) {
@@ -1907,7 +2460,7 @@ bouw_biotoop_universeel <- function(soort_naam,
       rm(r_slik_clean, r_ven_clean, df_tot_cl, df_slik_cl, df_ven_cl, dt_dyn)
     }
     
-    # 2M. Lineaire KLE-toets
+    # Lineaire KLE-toets
     min_kle_m <- as.numeric(get_param(rij, "Min_KLE_Lengte_m", 0))
     if (!is.na(min_kle_m) && min_kle_m > 0 && !is_leeg(cl_huidig)) {
       f_gr_al <- hulp_align_gdal(paths$groenkaart, master_grid)
@@ -1981,6 +2534,66 @@ bouw_biotoop_universeel <- function(soort_naam,
         verwerkte_sporen[[open_tp]] <- master_grid * NA_real_
       }
       verwerkte_sporen[[bos_tp]] <- master_grid * NA_real_
+    }
+    
+  } else if (tolower(bestandsnaam) %in% c("spaansevlag", "euplagiaquadripunctaria") &&
+             all(c("voortplanting_bwk", "bos_bwk") %in% names(verwerkte_sporen))) {
+    message("\n    ☀️ Spaanse vlag-archetype (ANB2019): strikt zuidgeëxposeerde bosranden (bos ten N, open terrein ten Z) + 100 m buffer...")
+    laag_vp  <- verwerkte_sporen[["voortplanting_bwk"]]
+    laag_bos <- verwerkte_sporen[["bos_bwk"]]
+    
+    if (!is_leeg(laag_vp) && !is_leeg(laag_bos)) {
+      # 1. Zoek zuidgeëxposeerde contactzone: bos ten noorden van voortplanting (10 m = 1 cel)
+      r_bos_bin <- terra::ifel(!is.na(laag_bos) & laag_bos > 0, 1L, NA_integer_)
+      r_vp_bin  <- terra::ifel(!is.na(laag_vp)  & laag_vp > 0,  1L, NA_integer_)
+      
+      # Matrix 3x3 met 1 op positie [1,2] (noordelijke buurcel): focal max = 1 als cel direct ten noorden bos is
+      m_noord <- matrix(c(0, 1, 0,
+                          0, 0, 0,
+                          0, 0, 0), nrow = 3, ncol = 3, byrow = TRUE)
+      # Matrix 3x3 met 1 op positie [3,2] (zuidelijke buurcel): focal max = 1 als cel direct ten zuiden open habitat is
+      m_zuid  <- matrix(c(0, 0, 0,
+                          0, 0, 0,
+                          0, 1, 0), nrow = 3, ncol = 3, byrow = TRUE)
+      
+      bos_ten_noorden <- terra::focal(terra::ifel(is.na(r_bos_bin), 0L, 1L), w = m_noord, fun = "max", na.rm = TRUE)
+      vp_ten_zuiden   <- terra::focal(terra::ifel(is.na(r_vp_bin),  0L, 1L), w = m_zuid,  fun = "max", na.rm = TRUE)
+      
+      edge_vp     <- terra::mask(laag_vp,  terra::ifel(bos_ten_noorden == 1L, 1L, NA_integer_))
+      edge_bos    <- terra::mask(laag_bos, terra::ifel(vp_ten_zuiden == 1L,   1L, NA_integer_))
+      r_rand_zuid <- voeg_toe_geclamped(edge_vp, edge_bos)
+      rm(r_bos_bin, r_vp_bin, bos_ten_noorden, vp_ten_zuiden, edge_vp, edge_bos)
+      
+      # 2. Cluster bosrand op 50 m en filter op minimale oppervlakte (Kern_MinOpp_ha = 1.0 ha)
+      drempel_rand_ha <- suppressWarnings(max(as.numeric(params_soort$Kern_MinOpp_ha), na.rm = TRUE))
+      if (is.infinite(drempel_rand_ha) || is.na(drempel_rand_ha) || drempel_rand_ha <= 0) drempel_rand_ha <- 1.0
+      
+      r_rand_val <- cluster_filter_universeel(r_rand_zuid, r_rand_zuid, min_opp_ha = drempel_rand_ha, afstand_m = 50, werkelijk = TRUE)$raster
+      rm(r_rand_zuid)
+      
+      # 3. Finaal leefgebied: voortplanting binnen 100 m van zuidgeëxposeerde bosrand + de bosrand zelf (geen diep bos)
+      buf_leef_m <- suppressWarnings(max(as.numeric(params_soort$Grens_Afstand_m), na.rm = TRUE))
+      if (is.infinite(buf_leef_m) || is.na(buf_leef_m) || buf_leef_m <= 0) buf_leef_m <- 100
+      
+      if (!is_leeg(r_rand_val)) {
+        mask_leef_buf <- maak_nabijheidsmasker(r_rand_val, buf_leef_m, master_grid)
+        vp_finaal     <- terra::mask(laag_vp, mask_leef_buf)
+        verwerkte_sporen[["voortplanting_bwk"]] <- vp_finaal
+        verwerkte_sporen[["bos_bwk"]]           <- master_grid * NA_real_
+        verwerkte_sporen[["bosrand_ecotoon"]]   <- r_rand_val
+        rm(mask_leef_buf, vp_finaal, r_rand_val)
+      } else {
+        verwerkte_sporen[["voortplanting_bwk"]] <- master_grid * NA_real_
+        verwerkte_sporen[["bos_bwk"]]           <- master_grid * NA_real_
+        verwerkte_sporen[["bosrand_ecotoon"]]   <- master_grid * NA_real_
+      }
+      message(sprintf("       📊 Na Spaanse vlag zuid-ecotoon (bosrand >= %.2f ha + %dm): %.2f ha",
+                      drempel_rand_ha, as.integer(buf_leef_m),
+                      calc_ha_exact(voeg_toe_geclamped(verwerkte_sporen[["voortplanting_bwk"]], verwerkte_sporen[["bosrand_ecotoon"]]))))
+    } else {
+      verwerkte_sporen[["voortplanting_bwk"]] <- master_grid * NA_real_
+      verwerkte_sporen[["bos_bwk"]]           <- master_grid * NA_real_
+      verwerkte_sporen[["bosrand_ecotoon"]]   <- master_grid * NA_real_
     }
     
   } else if (heeft_ecotoon_archetype && length(verwerkte_sporen) >= 2) {
@@ -2090,7 +2703,8 @@ bouw_biotoop_universeel <- function(soort_naam,
     if (length(spoor_variants) > 1) spoor_variants else bt
   }))
   context_types    <- c("landbiotoop_bwk_ruim", "landbiotoop_bwk_ruim_bos", "land_ruim", 
-                        "landbiotoop_rest_bwk", "landbiotoop_rest", "land_rest", "openwater", "uitsluiting")
+                        "landbiotoop_rest_bwk", "landbiotoop_rest", "land_rest", "openwater", "uitsluiting",
+                        "bwk_bosrand", "hooggroen_kle", "bwk_alluviaal_bos", "groenkaart_ooibos", "waterlopen1_bwk")
   types_te_fuseren <- setdiff(types_te_fuseren, context_types)
   
   final_opp <- NULL
@@ -2148,15 +2762,15 @@ bouw_biotoop_universeel <- function(soort_naam,
     }
   }
   
-  # --------------------------------------------------------------------------
-  # STAP 5: MATRIXFILTER OP INTENSIEF GRASLAND (^hp < 90%)
-  # --------------------------------------------------------------------------
+  # ----------------------------------------------------------------------------
+  # STAP 5: MATRIXFILTER OP INTENSIEF GRASLAND (^hp < 90%) & DEELLAGEN EXPORT
+  # ----------------------------------------------------------------------------
   hp_waarden <- suppressWarnings(as.numeric(params_soort$Max_Intensief_Grasland_Pct))
   max_hp_pct <- if (any(!is.na(hp_waarden))) max(hp_waarden, na.rm = TRUE) else NA_real_
   
   if (!is.na(max_hp_pct) && max_hp_pct > 0 && !is_leeg(cl_opp)) {
     message(sprintf("    📊 Matrixfilter: Aandeel intensief cultuurgrasland (hp) toetsen (< %.0f%%)...", max_hp_pct))
-    r_hp       <- vul_raster_vanuit_parquet(ds_parquet, codes_bevat = "hp", master_grid = master_grid, waarde_vast = NULL)
+    r_hp       <- vul_raster_vanuit_parquet(ds_parquet = ds_parquet, codes_bevat = "hp", master_grid = master_grid, waarde_vast = NULL)
     r_hp_clean <- terra::ifel(is.na(r_hp), 0, r_hp); rm(r_hp)
     df_tot     <- terra::zonal(final_opp, cl_opp, fun = "sum", na.rm = TRUE); colnames(df_tot) <- c("ID", "Tot_Val")
     df_hp      <- terra::zonal(r_hp_clean, cl_opp, fun = "sum", na.rm = TRUE); colnames(df_hp) <- c("ID", "HP_Val")
@@ -2179,6 +2793,12 @@ bouw_biotoop_universeel <- function(soort_naam,
   res_uitvoer <- list(final_opp = final_opp, cl_opp = cl_opp)
   for (nm in types_te_fuseren) {
     res_uitvoer[[nm]] <- terra::mask(verwerkte_sporen[[nm]], final_opp)
+  }
+  
+  # Extra sub-deellagen (zoals bwk_bosrand, hooggroen_kle, bwk_alluviaal_bos, groenkaart_ooibos)
+  extra_deellagen <- intersect(c("bwk_bosrand", "hooggroen_kle", "bwk_alluviaal_bos", "groenkaart_ooibos"), names(verwerkte_sporen))
+  for (ed in extra_deellagen) {
+    res_uitvoer[[ed]] <- terra::mask(verwerkte_sporen[[ed]], final_opp)
   }
   
   if ("bwk_strikt" %in% names(verwerkte_sporen) && "bwk_inclusief" %in% names(verwerkte_sporen)) {
