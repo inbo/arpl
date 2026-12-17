@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="nl-BE" xml:lang="nl-BE"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<meta name="author" content="Bert Van Hecke">
+<meta name="author" content="Dirk Maes">
+<style>
+:root { --navbar-background: #356196; --navbar-text-color: #FFFFFF; --navbar-hover-color: #BDDDD7; --heading-color: #356196; --text-color: #595959; --link-color: #C04384; --missing-color: #C63526; --callout-tip-color: #729BB7; --callout-tip-background: #729BB744; --callout-caution-color: #EF972C; --callout-caution-background: #EF972C44; --callout-warning-color: #FFCD34; --callout-warning-background: #FFCD3444; --callout-important-color: #BE3254; --callout-important-background: #BE325444; --code-error-border: #BE3254; --code-error-background: #BE325444; --code-warning-border: #EF972C; --code-warning-background: #EF972C44; --code-argument: #EF972C; --code-comment: #282A72; --code-function: #356196; --code-logical: #C63526; --code-number: #C63526; --code-string: #006635; --code-background: #F3F3F3; --code-border: #8E9DA7; --callout-note-color: #282A72; --callout-note-background: #282A7244;}
+</style>
+<style type="text/css">
+#watermark{
+  position: fixed;
+  top: 50%;
+  right: 0%;
+  z-index: 999;
+  transform: rotate(-90deg);
+  opacity: 0.2;
+  font-size: 5em;
+  text-align: center;
+}
+</style>
+<title>3&nbsp; Brondata en Invoerbestanden</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./04_orkestratie.html" rel="next">
+<link href="./02_architectuur.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-12eeb4b20e9f5a2b0bfc604bfaf942bb.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "Geen resultaten",
+    "search-matching-documents-text": "Gevonden documenten",
+    "search-copy-link-title": "Kopieer link om te zoeken",
+    "search-hide-matches-text": "Extra overeenkomsten verbergen",
+    "search-more-match-text": "meer overeenkomst in dit document",
+    "search-more-matches-text": "meer overeenkomsten in dit document",
+    "search-clear-button-title": "Wissen",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Annuleren",
+    "search-submit-button-title": "Verzenden",
+    "search-label": "Zoeken"
+  }
+}</script>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="site_libs\quarto-contrib\quarto-project\inbo\flandersqmd-book\css\flanders_generic.css">
+<meta property="og:title" content="3&nbsp; Brondata en Invoerbestanden">
+<meta property="og:description" content="">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Schakel zijbalknavigatie" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./03_brondata.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Brondata en Invoerbestanden</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Schakel zijbalknavigatie" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Zoeken" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Zoeken"></div>
+        </div>
+        </div>
+        <div class="sidebar-tools-collapse">
+    <a href="https://github.com/inbo/arpl/tree/main/rapport/" title="Broncode" class="quarto-navigation-tool px-1" aria-label="Broncode"><i class="bi bi-github"></i></a>
+    <a href="./rapport.pdf" title="Download PDF" class="quarto-navigation-tool px-1" aria-label="Download PDF"><i class="bi bi-file-pdf"></i></a>
+</div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Colofon</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01_inleiding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Inleiding, Beleidskader en Projectcontext</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02_architectuur.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Systeemarchitectuur, Softwareomgeving en Mappenstructuur</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03_brondata.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Brondata en Invoerbestanden</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04_orkestratie.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Orkestratie en Modulaire Hulpfuncties</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05_rekenmotor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">De Rekenmotor (<code>bouw_biotoop_universeel.R</code>) Stap voor Stap</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06_arpl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Afleiding van Actueel Relevant Potentieel Leefgebied (<code>bereken_arpl.R</code>)</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07_parametersturing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Data-gedreven Sturing (<code>Soorten_parameters.xlsx</code>)</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08_voorbeeldsoorten.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Uitgewerkte Voorbeeldsoorten (In voorbereiding)</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./referenties.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Referenties</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Inhoudsopgave</h2>
+   
+  <ul>
+  <li><a href="#referentieraster-vlaanderen_mastergrid_10m.tif" id="toc-referentieraster-vlaanderen_mastergrid_10m.tif" class="nav-link active" data-scroll-target="#referentieraster-vlaanderen_mastergrid_10m.tif"><span class="header-section-number">3.1</span> Referentieraster (<code>Vlaanderen_MasterGrid_10m.tif</code>)</a></li>
+  <li><a href="#tabel--en-databankbestanden" id="toc-tabel--en-databankbestanden" class="nav-link" data-scroll-target="#tabel--en-databankbestanden"><span class="header-section-number">3.2</span> Tabel- en Databankbestanden</a></li>
+  <li><a href="#omgevings--en-abiotische-rasters-10text-m-resolutie" id="toc-omgevings--en-abiotische-rasters-10text-m-resolutie" class="nav-link" data-scroll-target="#omgevings--en-abiotische-rasters-10text-m-resolutie"><span class="header-section-number">3.3</span> Omgevings- en Abiotische Rasters (<span class="math inline">10\text{ m}</span> resolutie)</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/inbo/arpl/blob/main/rapport/03_brondata.qmd" class="toc-action"><i class="bi bi-github"></i>Broncode bekijken</a></li><li><a href="https://github.com/inbo/arpl/issues/new" class="toc-action"><i class="bi empty"></i>Een probleem melden</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><h1 class="title display-7"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Brondata en Invoerbestanden</span></h1></header>
+
+<header id="title-block-header">
+
+<div id="watermark">ONTWERP </div>
+</header>
+
+
+<section id="referentieraster-vlaanderen_mastergrid_10m.tif" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="referentieraster-vlaanderen_mastergrid_10m.tif"><span class="header-section-number">3.1</span> Referentieraster (<code>Vlaanderen_MasterGrid_10m.tif</code>)</h2>
+<p>Alle ruimtelijke berekeningen zijn verankerd op <code>Vlaanderen_MasterGrid_10m.tif</code>:</p>
+<ul>
+<li><strong>Coördinatensysteem:</strong> Belgian Lambert 72 (<code>EPSG:31370</code>).</li>
+<li><strong>Resolutie:</strong> <span class="math inline">10\text{ m} \times 10\text{ m}</span> (<span class="math inline">100\text{ m}^2 = 0,01\text{ ha}</span> per pixel).</li>
+<li><strong>Functie:</strong> Elk extern raster wordt via <code>hulp_align_gdal()</code> exact uitgelijnd op de extent, resolutie en pixelrooster van dit mastergrid, zodat pixel-op-pixel maskering en optelling zonder verschuiving plaatsvinden.</li>
+</ul>
+</section>
+<section id="tabel--en-databankbestanden" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="tabel--en-databankbestanden"><span class="header-section-number">3.2</span> Tabel- en Databankbestanden</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Bestandsnaam (<code>PATHS</code>-sleutel)</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Inhoud en rol in het model</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>BWK_TidyTabel_Smal_Vlaanderen_2025.parquet</code> (<code>bwk_parquet</code>)</td>
+<td style="text-align: left;">Apache Parquet</td>
+<td style="text-align: left;">Rasterspecifieke koppeltabel van de Biologische Waarderingskaart (BWK) en Natura 2000-habitatkaart naar <span class="math inline">10\text{ m}</span>-pixel-ID’s en oppervlaktefracties (<span class="math inline">0\text{--}1</span>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>Resultaten_Totaal_Samengevoegd.csv</code> (<code>bwk_codes_csv</code>)</td>
+<td style="text-align: left;">CSV-tabel</td>
+<td style="text-align: left;">Koppelt elke <code>soort</code> en elk <code>Type</code> (bv. <code>waterbiotoop_bwk</code>, <code>landbiotoop_bwk</code>) aan de bijhorende BWK- en N2K-codes (inclusief wildcards zoals <code>ae%</code> of <code>bs%</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>Soorten_parameters.xlsx</code> (<code>params_excel</code>)</td>
+<td style="text-align: left;">Excel-werkboek</td>
+<td style="text-align: left;">Hoofdsturingsbestand met één of meerdere rijen (sporen <code>A</code>, <code>B</code>, <code>C</code>) per soort en ruim 50 ruimtelijke en ecologische parameterkolommen.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>Waarnemingen_Soorten/Vlaanderen</code> (<code>dir_waarnemingen</code>)</td>
+<td style="text-align: left;">FST / Vector</td>
+<td style="text-align: left;">Gevalideerde soortwaarnemingen met coördinaten, jaartal en ruimtelijke precisie voor ARPL-koppeling en validatie.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="omgevings--en-abiotische-rasters-10text-m-resolutie" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="omgevings--en-abiotische-rasters-10text-m-resolutie"><span class="header-section-number">3.3</span> Omgevings- en Abiotische Rasters (<span class="math inline">10\text{ m}</span> resolutie)</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Bestandsnaam (<code>PATHS</code>-sleutel)</th>
+<th style="text-align: left;">Thema &amp; Bron</th>
+<th style="text-align: left;">Codering &amp; Toepassing in de pipeline</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>Groenkaart_2021.tif</code> (<code>groenkaart</code>)</td>
+<td style="text-align: left;">Groenkaart Vlaanderen (Digitaal Vlaanderen / ANB)</td>
+<td style="text-align: left;"><code>1</code> = Hooggroen (<span class="math inline">&gt; 3\text{ m}</span>), <code>2</code> = Laaggroen, <code>3</code> = Landbouw/gras, <code>4</code> = Niet-groen. Gebruikt voor verbossingsfilters, bosranddetectie en KLE-toetsen.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>vlaanderen_watervlakken_2024_10m.tif</code> (<code>watervlakken</code>)</td>
+<td style="text-align: left;">Vlaamse Watervlakken (INBO / VMM)</td>
+<td style="text-align: left;">Stilstaande waterpartijen. Gebruikt voor poelenfilters (<span class="math inline">\le 0,40\text{ ha}</span> bij amfibieën), oeverlengte-analyses en kustwatervlakken.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>vlaanderen_grb_water_10m.tif</code> (<code>grb_water</code>)</td>
+<td style="text-align: left;">GRB Water (Digitaal Vlaanderen)</td>
+<td style="text-align: left;">Gedetailleerde waterlopen, grachten en vijvers voor waternabijheidsmaskers (<code>Water_Afstand_m</code>) en kleinwaterfilters.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>vlaanderen_vha_cat012_fractie_10m.tif</code> (<code>vha_waterlopen</code>)</td>
+<td style="text-align: left;">Vlaamse Hydrografische Atlas (VHA)</td>
+<td style="text-align: left;">Waterlopen categorie 0, 1 en 2 (fractie per <span class="math inline">10\text{ m}</span>-cel), gebruikt voor o.a. beek- en riviergebonden soorten.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>vlaanderen_huetzon_10m.tif</code> (<code>huetzon</code>)</td>
+<td style="text-align: left;">Huet-typologie waterlopen (INBO)</td>
+<td style="text-align: left;">Ecologische waterloopzones (<code>Rg</code>, <code>Rzg</code>, <code>Rw</code>, <code>B</code>, <code>K</code>, <code>P</code>, <code>O1brak</code>, <code>O2zout</code>, …), ingezet bij vis-, libel-, vogel- en oevermodellen.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>Maas.tif</code> (<code>maas</code>)</td>
+<td style="text-align: left;">Grensmaas-polygoon/raster</td>
+<td style="text-align: left;">Specifieke afbakening van de Grensmaas voor rivier- en grindgebonden soorten.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>Vlaanderen_profiel_10m.tif</code> (<code>profiel</code>)</td>
+<td style="text-align: left;">Bodemkaart Vlaanderen — Profielontwikkeling</td>
+<td style="text-align: left;">16 bodemprofielklassen (<code>a</code> t/m <code>x</code>, ID’s <code>1–16</code>), o.a. gebruikt om losse zand-/plaggenbodems (<code>g, p, m, x</code> = <code>11, 14, 13, 16</code>) te selecteren.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>Vlaanderen_textuur_10m.tif</code> (<code>textuur</code>)</td>
+<td style="text-align: left;">Bodemkaart Vlaanderen — Textuurklassen</td>
+<td style="text-align: left;">7 hoofdtextuurklassen (<code>Z</code>, <code>S</code>, <code>P</code>, <code>L</code>, <code>A</code>, <code>E</code>, <code>U</code>, ID’s <code>1–7</code>), ingezet bij droge biotopen (<code>Overstroming_Codes = 0</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>vlaanderen_drainage_n2khab_10m.tif</code> (<code>drainage</code>)</td>
+<td style="text-align: left;">Bodemkaart / N2Khab — Drainageklassen</td>
+<td style="text-align: left;">Vochttrappen (<code>a</code> t/m <code>i</code>, ID’s <code>1–15</code>), gebruikt om natte vallei- of veenbodems te selecteren of juist uit te sluiten.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>vlaanderen_ovstrg_10m.tif</code> (<code>overstroming</code>)</td>
+<td style="text-align: left;">Overstromingsgevoelige gebieden</td>
+<td style="text-align: left;"><code>0</code> = niet-overstroombaar, <span class="math inline">&gt; 0</span> = fluviaal/pluviaal overstroombaar. Gebruikt voor valleitesten en droogtefilters.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>ecodistrict.tif</code> (<code>ecoregio</code>)</td>
+<td style="text-align: left;">Ecoregio’s &amp; Ecodistricten Vlaanderen</td>
+<td style="text-align: left;">36 ecodistricten (<code>01.1</code> t/m <code>12.1</code>, raster-ID’s <code>1–36</code>) voor biogeografische afbakening.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>vlaanderen_lgp_gwscod_2025_10m.tif</code> (<code>lgp_landbouw</code>)</td>
+<td style="text-align: left;">Landbouwgebruikspercelen (LGP 2025)</td>
+<td style="text-align: left;">Gewascodes per perceel, gebruikt voor akker- en graslandsoorten.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>GRB_Wegverbinding_at.tif</code> (<code>grb_wegen</code>)</td>
+<td style="text-align: left;">GRB Wegverbindingen</td>
+<td style="text-align: left;">Hoofdwegen en gescheiden rijbanen voor verstorings- en barrièrebuffers (<code>Wegen_Buffer_m</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>vlaanderen_bosleeftijd_10m.tif</code> (<code>bosleeftijd</code>)</td>
+<td style="text-align: left;">Bosleeftijdskaart Vlaanderen (INBO)</td>
+<td style="text-align: left;">Onderscheid oud bos (Ferraris/1775) vs.&nbsp;jong bos voor historische boscontinuïteit (<code>OudBos_Afstand_m</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>vliegend_hert_4gr_DTMVLII_10m_comp.tif</code> (<code>helling_4gr</code>)</td>
+<td style="text-align: left;">Digitaal Hoogtemodel Vlaanderen II (DHMV II)</td>
+<td style="text-align: left;">Binaire hellingskaart (<span class="math inline">\ge 4^\circ</span>) voor reliëfgebonden soorten.</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+<p><a rel="license" href="http://creativecommons.org/licenses/by/4.0/"><img alt="Creative Commons-License" style="border-width:0" class="ccby"></a>  Van Hecke, B. &amp;  Maes, D. (2026)  !!! Missing flandersqmd.doi !!! </p></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Gekopieerd!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Gekopieerd!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./02_architectuur.html" class="pagination-link" aria-label="Systeemarchitectuur, Softwareomgeving en Mappenstructuur">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Systeemarchitectuur, Softwareomgeving en Mappenstructuur</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./04_orkestratie.html" class="pagination-link" aria-label="Orkestratie en Modulaire Hulpfuncties">
+        <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Orkestratie en Modulaire Hulpfuncties</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/inbo/arpl/blob/main/rapport/03_brondata.qmd" class="toc-action"><i class="bi bi-github"></i>Broncode bekijken</a></li><li><a href="https://github.com/inbo/arpl/issues/new" class="toc-action"><i class="bi empty"></i>Een probleem melden</a></li></ul></div></div></div></footer></body></html>

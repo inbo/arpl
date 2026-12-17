@@ -1,0 +1,58 @@
+# Systeemarchitectuur, Softwareomgeving en Mappenstructuur
+
+::: {.callout-tip}
+## Broncode en versiebeheer (GitHub)
+De volledige R-rekenketen, inclusief alle 21 modulaire hulpfuncties en de bronbestanden van dit technisch rapport, wordt onder versiebeheer bijgehouden op GitHub:  
+<https://github.com/inbo/arpl>
+:::
+
+## Softwarestack en R-packages (`00_global_setup.R`)
+
+De rekenketen draait in **R** en combineert vector-, raster- en databankverwerking via de volgende kernbibliotheken:
+
+| Package / Engine | Rol in de pipeline |
+|:-----------------------------------|:-----------------------------------|
+| **`terra`** | Kernmotor voor $10\text{ m}$-rasterberekeningen, reclassificaties, focale filters en zonale statistieken (`todisk = TRUE`, `memfrac = 0.7–0.8`). |
+| **`arrow`** | Razendsnelle querying van de kolomgeoriënteerde BWK-Parquet-databank zonder volledige tabellen in het werkgeheugen te laden. |
+| **`sf`** | Verwerking van vectorgeometrieën (shapefiles van testgebieden, waarnemingspunten, ruimtelijke buffers en kruisingen). |
+| **`qgisprocess` / GDAL / GRASS** | Externe C++-algoritmen (`gdal:warp`, `gdal:rasterize`, `grass:r.clump`) voor snelle rasteruitlijning en connected-component labeling op Vlaamse schaal. |
+| **`data.table` & `tidyverse`** | Snelle aggregatie van clustertabellen, oppervlakteberekeningen en parameterfiltering. |
+| **`readxl` & `here`** | Inlezen van de centrale Excel-sturing (`Soorten_parameters.xlsx`) en relatieve padopbouw vanaf de projectroot. |
+| **`conflicted`** | Expliciete voorrang voor `dplyr::filter`, `dplyr::select`, `dplyr::first` en `terra::intersect` om naamconflicten tussen packages te voorkomen. |
+
+## Project- en Mappenstructuur
+
+Alle paden worden centraal gedefinieerd in de lijst `PATHS` binnen `src/Functies/00_global_setup.R`:
+
+``` text
+arpl/                                              <-- Projectroot (here::here())
+├── src/
+│   └── Functies/
+│       ├── 00_global_setup.R                      <-- Centrale paden, terra-opties & inladen hulpfuncties
+│       ├── run_pipeline.R                         <-- Hoofdscript (batch-orchestratie & testmodus)
+│       ├── bouw_biotoop_universeel.R              <-- Kernmotor habitatmodellering (Stappen 1 t/m 5)
+│       ├── bereken_arpl.R                         <-- ARPL-netwerkberekening
+│       └── [overige hulpfuncties .R]              <-- Extractie-, clustering-, buffer- en maskermodules
+│
+└── data/
+    ├── input/
+    │   ├── Excel_files/
+    │   │   ├── Soorten_parameters.xlsx            <-- Centrale soortparameters (sturing per spoor)
+    │   │   └── Resultaten_Totaal_Samengevoegd.csv <-- BWK-codetabel per soort & habitattype
+    │   ├── Raster_Vlaanderen/                     <-- Gestandaardiseerde 10m-invoerrasters & BWK Parquet
+    │   ├── ASCI Files/                            <-- Aanvullende brondata (o.a. Groenkaart, LU continuity)
+    │   └── Waarnemingen_Soorten/Vlaanderen/       <-- Soortwaarnemingen voor ARPL & validatie
+    │
+    ├── cache/                                     <-- Tussentijdse gecachete lagen (.tif) & terra_tmp/
+    ├── cache_test/                                <-- Geïsoleerde cache bij subgebied-testruns
+    │
+    └── output/
+        └── Vlaanderen/
+            └── Rasters_Soorten/
+                ├── 00_ID_Rasters/                 <-- Cluster-ID rasters per soort (cl_opp)
+                ├── 01_Potentieel_Leefgebied/      <-- Eindrasters potentieel leefgebied (.tif)
+                │   └── Deellagen/                 <-- Afzonderlijke deelbiotopen (water, land, bosrand, ...)
+                └── 02_ARPL/                       <-- Definitieve ARPL-kaarten (.tif)
+```
+
+

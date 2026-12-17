@@ -1,0 +1,38 @@
+# Brondata en Invoerbestanden
+
+## Referentieraster (`Vlaanderen_MasterGrid_10m.tif`)
+
+Alle ruimtelijke berekeningen binnen de pipeline zijn verankerd op één uniform referentieraster (`Vlaanderen_MasterGrid_10m.tif`):
+
+- **Coördinatensysteem:** Belgian Lambert 72 (`EPSG:31370`).
+- **Resolutie:** 10 m × 10 m (100 m² = 0,01 ha per pixel).
+- **Functie:** Elke externe vector- of rasterlaag wordt tijdens de voorverwerking of via `hulp_align_gdal()` exact uitgelijnd op de extent, resolutie en het pixelrooster van dit mastergrid, zodat pixel-op-pixel maskering en fractionele optelling zonder verschuiving plaatsvinden.
+
+## Centrale Brondata-catalogus (Single Source of Truth)
+
+De invoerdata van de modelleringsketen vallen uiteen in zes hoofdthema's: **sturingsbestanden**, **biotiek en vegetatie** (o.a. BWK/N2Khab in Parquet-formaat, Groenkaart en bosleeftijd), **hydrografie** (watervlakken, GRB-water, VHA, Huet-zonering en overstromingsgevoeligheid), **bodem en reliëf** (`soilmap_simple`, bodemprofiel, textuur en DHMV II-helling), **biogeografie** (ecodistricten), **landbouw en infrastructuur** (LGP en GRB-wegverbindingen) en **soortwaarnemingen/territoria** voor de ARPL-afbakening.
+
+::: {.callout-note}
+## Actuele metadata, DOI's en voorbewerkingen
+Om de onderhoudbaarheid en reproduceerbaarheid bij toekomstige data-updates (zoals nieuwe uitgaven van de BWK, Watervlakken of Landbouwgebruikspercelen) te garanderen, worden alle versienummers, Zenodo-DOI's, Geopunt-links en raster-voorbewerkingen centraal beheerd in `data/input/Excel_files/Origine_Van_Data_Input.xlsx` (zie ook de projectrepository op <https://github.com/inbo/arpl>). Onderstaande tabel (@tbl-brondata-overzicht) wordt rechtstreeks uit deze catalogus gegenereerd.
+:::
+
+```{r}
+#| label: tbl-brondata-overzicht
+#| tbl-cap: "Overzicht van de actieve invoerlagen in de Vlaanderen-pipeline (automatisch ingelezen uit Origine_Van_Data_Input.xlsx)."
+#| echo: false
+#| warning: false
+#| message: false
+
+pad_catalogus <- here::here("data", "input", "references", "Origine_Van_Data_Input.xlsx")
+
+df_bronnen <- readxl::read_excel(pad_catalogus, sheet = "Brondata_Catalogus") |>
+  dplyr::filter(Gebruikt_in_pipeline == "Ja") |>
+  dplyr::select(
+    Thema,
+    `Invoerbestand` = `Naam Kaartlaag`,
+    `Bron & Versie` = Bron
+  )
+
+knitr::kable(df_bronnen)
+```

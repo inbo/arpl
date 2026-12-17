@@ -1,0 +1,30 @@
+# Colofon {.unnumbered}
+
+{{< colophon >}}
+
+# Hoofdlijnen {.unnumbered}
+
+**Aanleiding en beleidsdoel:** In het kader van de Europese Vogel- en Habitatrichtlijnrapportage (Natura 2000) en de Natuurherstelverordening heeft het Agentschap voor Natuur en Bos (ANB) nood aan geactualiseerde kaarten van de leefgebieden van beleidsrelevante soorten in Vlaanderen. In het verleden werden hiervoor scripts gebruikt in de GeoDynamiX-omgeving van VITO, maar deze software wordt niet langer ondersteund. Binnen het project *SWO Leefgebieden soorten* (SWO-ANB-INBO-2026-026) werden deze modellen volledig omgezet en ecologisch herijkt naar een open, reproduceerbare R-rekenketen.
+
+**Data-gedreven modelarchitectuur op 10 m-resolutie:** Alle ruimtelijke berekeningen gebeuren op één gestandaardiseerd Vlaams $10 \times 10\text{ m}$ referentieraster (`Vlaanderen_MasterGrid_10m.tif`, `EPSG:31370`). Om de ecologische regels transparant en toegankelijk te houden voor soortexperts, zijn alle soortspecifieke parameters (BWK-codes, abiotische filters, minimale eilandgroottes en koppelingsafstanden) losgekoppeld van de R-code en samengebracht in één centraal sturingsbestand (`Soorten_parameters.xlsx`).
+
+**Van Potentieel Leefgebied naar ARPL:** De rekenketen levert per soort twee complementaire kaartlagen op: (1) het **Potentieel Leefgebied**, dat alle abiotisch en biotisch geschikte deelhabitats en hun functionele samenhang in Vlaanderen afbakent, en (2) het **Actueel Relevant Potentieel Leefgebied (ARPL)**, dat hiervan een ruimtelijke subset vormt door uitsluitend die geschikte habitatnetwerken te selecteren die binnen de soortspecifieke dispersiecapaciteit van recente waarnemingen of territoria (*waarnemingen.be* / INBO-meetnetten) liggen.
+
+**Expertvalidatie en kwaliteitsborging:** Elke soortkaart doorloopt een iteratieve toetsing met INBO- en externe soortexperts, aangevuld met een kwantitatieve validatie tegen recente waarnemingsdata. Hierdoor worden valse positieven sterk teruggedrongen zonder gekende deelpopulaties te missen.
+
+
+
+# Leeswijzer {.unnumbered}
+
+Dit rapport beschrijft de volledige technische en ecologische werking van de R-modelleringsketen, van ruwe invoerbestanden tot eindkaarten:
+
+- **Hoofdstuk 1** schetst het beleidskader, de overgang van GeoDynamiX naar R en de samenhang tussen Potentieel Leefgebied en ARPL.
+- **Hoofdstuk 2** geeft een overzicht van de systeemarchitectuur, softwarebibliotheken en de mappenstructuur van het project.
+- **Hoofdstuk 3** inventariseert alle gebruikte brondatasets, rasters en coderingen.
+- **Hoofdstuk 4** licht de centrale orchestratie (`run_pipeline.R`, `verwerk_soort.R`) en de 21 modulaire hulpfuncties toe.
+- **Hoofdstuk 5** beschrijft stap voor stap de rekenmotor (`bouw_biotoop_universeel.R`), van Parquet-extractie en abiotische filtering tot ruimtelijke koppeling van deelbiotopen.
+- **Hoofdstuk 6** behandelt de afbakening van het Actueel Relevant Potentieel Leefgebied (`bereken_arpl.R`).
+- **Hoofdstuk 7** documenteert de data-gedreven parametersturing in `Soorten_parameters.xlsx`.
+- **Hoofdstuk 8** illustreert de werking van het model aan de hand van uitgewerkte voorbeeldsoorten uit verschillende ecologische groepen.
+
+

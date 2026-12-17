@@ -1,48 +1,64 @@
 ================================================================================
 ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: RIVIERROMBOUT
-Soort: Gomphus flavipes (rivierlibel / grote laaglandrivieren & structuurrijke oeverzones)
+Soort: Gomphus flavipes (rivierlibel / grote zoete laaglandrivieren & kanalen met zandbodem)
 Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
 1. KARAKTERISERING HABITATS & BRONLAGEN
 --------------------------------------------------------------------------------
 De Rivierrombout is een karakteristieke libel van grote, vrij stromende en 
-dynamische laaglandrivieren (Habitatrichtlijn Bijlage IV). De larven leven 2 tot 
-4 jaar ingegraven in fijn zand en slibrijke binnenbochten en kribben van grote 
-rivieren (zoals de Grensmaas en Zeeschelde), terwijl de volwassen dieren op 
-zonnige, luwe oeverstroken, ruigten, struwelen en bosranden langs de rivier 
-jagen en rijpen.
+dynamische zoete laaglandrivieren en brede kanalen (Habitatrichtlijn Bijlage IV). 
+De larven leven 2 tot 4 jaar ingegraven in fijn zand en slibrijke binnenbochten 
+en kribben van grote, zuurstofrijke waterlopen (zoals de Grensmaas, het 
+Albertkanaal, de Kempense kanalen en de bredere midden-/benedenlopen van de 
+Grote en Kleine Nete), terwijl de volwassen dieren op zonnige, luwe oeverstroken, 
+ruigten, struwelen en bosranden langs de rivier jagen en rijpen.
 
-A. Voortplantingsbiotoop - Spoor A ('waterlopen1_bwk' via Huetzon):
-   - Huetzon grote beken & rivieren (vlaanderen_huetzon_10m.tif): 
-     Bg, BgK, Mbg, Mg, Mhg, Rg, Rmg, Rzg (incl. Grensmaas en grote laaglandrivieren)
+A. Voortplantingsbiotoop - Spoor A ('waterlopen_bwk' via Huetzon & Maas):
+   - Huetzon grote zoete rivieren & kanalen (vlaanderen_huetzon_10m.tif): 
+     Kan, KanPKunst, Kunst, Rk
+     (Grote kanalen en midden-/benedenlopen van grote rivieren; brakke en 
+     getijdenzones zoals 'Rg' en 'Rzg' evenals kleinere boven-/middenloopbeken 
+     'Bg'/'BgK' zijn bewust uitgesloten).
+   - Grensmaas (Gebruik_Maas = TRUE): De Vlaamse Grensmaas wordt integraal 
+     toegevoegd aan het watercomplex.
+   - Minimale waterloopbreedte (Min_Breedte_Straal_m = 10 -> opening 20 m):
+     * Morfologische opening op 20 m breedte sluit smalle grachten, polderkanalen 
+       en smalle beektrajecten uit, zodat enkel brede rivier- en kanaaltrajecten 
+       behouden blijven.
+   - Waterkwaliteit (VMM-koppeling in Sectie C2e):
+     * Indien een VMM-waterkwaliteitsraster ('vlaanderen_vmm_waterkwaliteit_10m.tif', 
+       beoordeling >= goed) aanwezig is, wordt het voortplantingswater hiermee 
+       gemaskeerd om zuurstofarme/vervuilde trajecten uit te sluiten.
    - Werkelijke oppervlakte: Per 10x10m rastercel worden de geschikte rivier- 
-     en waterloopfracties weergegeven (max. 1,0).
+     en kanaalfracties weergegeven (max. 1,0).
 
-B. Direct oever- en rijpingsbiotoop - Spoor B ('landbiotoop_bwk'):
+B. Oever- en rijpingsbiotoop - Spoor B ('landbiotoop_bwk') & Zandbodemfilter:
    - BWK oeverruigten, slikken, natte graslanden, moerassen, struwelen & 
-     alluviale bossen: hc%, 6410%, rbbhc%, hf%, 6430%, rbbhf%, hj%, hr%, hu%, 
-     6510%, kb%, kd%, kh%, khw%, ks%, ku%, 3260%, 3270%, kz%, lhb%, lhi%, mc%, 
-     rbbmc%, md%, 7140%, 91E0%, mm%, 7210%, mr%, rbbmr%, n, n+, n-, sf%, 2180%, 
-     rbbsf%, sm%, 7230%, rbbsm%, sp%, rbbsp%, sz%, va%, vm%, vn%
-   - Ecologische rol in het model: Vormt de directe, insectenrijke en luwe 
-     oeverzone voor uitsluipende en jagende Rivierrombouten en wordt als 
-     afzonderlijke deellaag (Spoor B) mee weggeschreven.
+     alluviale bossen:
+     3270%, hf%, 6430%, rbbhf%, hc%, 6410%, rbbhc%, hj%, hr%, hu%, 6510%, 
+     mr%, rbbmr%, mc%, rbbmc%, md%, 91E0%, sf%, rbbsf%, ku%, kz%, sz%
+     (Waterlopen '3260%', kustduinen '2180%', hoogveen '7140%' en dijken 'kd%' 
+     zijn verwijderd uit de landlaag).
+   - Bodemtextuurfilter (Sectie C2e via soilmap_simple.gpkg):
+     * Het oever- en landbiotoop wordt beperkt tot zandige en licht zandlemige 
+       bodems ('Z', 'S', 'P', 'X', 'OB', 'OE').
+     * Ecologische functie: Selecteert riviertrajecten en valleien met zandige 
+       sedimentaanvoer (o.a. Kempen, Netebekken en Maasvallei), essentieel voor 
+       de ingravende larven van de Rivierrombout.
 
 
-2. RUIMTELIJKE KOPPELING RIVIER-OEVER (1000 M VOORWAARDE / 20 M OEVERSTROOK)
+2. RUIMTELIJKE KOPPELING RIVIER-OEVER (WEDERZIJDS BINNEN <= 500 M)
 --------------------------------------------------------------------------------
-- Koppeling na clustering:
-    * Rivierbiotoop (Spoor A): Enkel grote riviertrajecten (>= 5,0 ha) die 
-      binnen <= 1.000 m van een volwaardig landbiotoopcomplex (>= 5,0 ha) 
-      liggen, worden behouden.
-    * Oeverbiotoop (Spoor B): Van het geschikte landbiotoopcomplex (>= 5,0 ha) 
-      wordt uitsluitend de directe oeverzone binnen <= 20 m van het 
-      geschikte rivierbiotoop behouden in het eindbiotoop en de deellagen.
-    * Ecologische functie: Waarborgt dat riviertrajecten over voldoende 
-      rijpings- en foerageerhabitat in de vallei beschikken, terwijl de 
-      landcomponent in het eindbiotoop strak begrensd blijft tot de eigenlijke 
-      oeverstrook langs de rivier.
+- Wederzijdse koppeling na clustering (Gebruik_Wederzijds = TRUE, 500 m):
+    * Rivierbiotoop (Spoor A): Enkel grote, brede rivier- en kanaaltrajecten 
+      (>= 5,0 ha, breedte >= 20 m) die binnen <= 500 m van een volwaardig 
+      zandig oever-/landbiotoopcomplex (>= 5,0 ha) liggen, worden behouden.
+    * Oeverbiotoop (Spoor B): Enkel zandige oever- en valleicomplexen 
+      (>= 5,0 ha) binnen <= 500 m van geschikt voortplantingswater worden 
+      behouden.
+    * Ecologische functie: Waarborgt dat geschikte riviertrajecten direct 
+      aansluiten op insectenrijke, luwe rijpings- en foerageerzones in de vallei.
 
 
 3. LANDSCHAPSCLUSTERING (WATER >= 5 HA OP 50 M / LAND >= 5 HA OP 50 M)
@@ -53,7 +69,7 @@ B. Direct oever- en rijpingsbiotoop - Spoor B ('landbiotoop_bwk'):
 - Clustering landbiotoop (Spoor B):
     * Zoekstraal clustering: 50 m (fuzzy clustering via 25 m buffer)
     * Oppervlaktedrempel (MinPatch_ha): >= 5,0 ha (50.000 m2) werkelijk habitat
-    * Ecologische functie: Door stromingsdynamiek en wisselende waterstanden 
+    * Ecologische functie: Door stromingsdynamiek en scheepvaart/golfslag 
       heeft een lokale populatie een voldoende lang en breed riviertraject 
       (>= 5 ha) én een aaneengesloten structuurrijke oeverzone (>= 5 ha) nodig.
 
@@ -70,10 +86,11 @@ B. Direct oever- en rijpingsbiotoop - Spoor B ('landbiotoop_bwk'):
 5. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Rivierrombout (Gomphus flavipes) - libel
-Deellaag Spoor A (water)  : waterlopen1_bwk via Huetzon (Bg, BgK, Mbg, Mg, Mhg, Rg, Rmg, Rzg)
-Deellaag Spoor B (oever)  : landbiotoop_bwk (>= 5 ha, begrensd op <= 20 m rond rivier)
-Koppelingsvoorwaarde      : Water <= 1.000 m van land (>= 5 ha) / Oever <= 20 m van water
-Minimale clusterdrempel   : Water >= 5,0 ha / Landcomplex >= 5,0 ha
-Koppelafstand clustering  : 50 m
+Deellaag Spoor A (water)  : waterlopen_bwk via Huetzon (Kan, KanPKunst, Kunst, Rk) + Maas (excl. brak Rg/Rzg)
+Minimale rivierbreedte    : >= 20 m (Min_Breedte_Straal_m = 10)
+Deellaag Spoor B (oever)  : landbiotoop_bwk op zandige/licht zandlemige bodem (Z, S, P, X, OB, OE)
+Koppelingsvoorwaarde      : Wederzijdse nabijheid binnen <= 500 m (Gebruik_Wederzijds = TRUE)
+Minimale clusterdrempel   : Water >= 5,0 ha / Landcomplex >= 5,0 ha (clustering: 50 m)
+Waterkwaliteitsfilter     : Voorbereid op VMM-waterkwaliteitsmasker (>= goed) in Sectie C2e
 Dispersieradius (ARPL)    : 5 km (5.000 m)
 ================================================================================

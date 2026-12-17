@@ -48,27 +48,27 @@ po/*~
 # RStudio Connect folder
 rsconnect/
 
-# ASCI Files
-/data/input/ASCI Files
+# IDE & AI helper files
+.positai/
 
-/data/input/Raster_Vlaanderen
-
-/data/input/Scenario_rds
-
-/data/input/Territoria_Soorten
-
-/data/input/Waarnemingen_Soorten
-
-# Shapefiles
-/data/references/Shapefiles
-
-.positai
-
-/data/output/
-
-/data/cache/
-
-/data/cache_test/
-/data/output_test
+# Data input mappen & grote / gevoelige bestanden
+/data/input/ASCI Files/
+/data/input/Raster_Vlaanderen/
+/data/input/Vector_Bronnen/
+/data/input/Testgebieden/
+/data/input/Scenario_gpkg/
+/data/input/Scenario_rds/
+/data/input/Territoria_Soorten/
+/data/input/Waarnemingen_Soorten/
+/data/_archief_input/
 data/input/obs_20251020_11_soorten_Vlaanderen.fst
 data/input/ARPL.qgz
+
+# Referentie-shapefiles
+/data/references/Shapefiles/
+
+# Output, cache & testmappen
+/data/output/
+/data/cache/
+/data/cache_test/
+/data/output_test/
