@@ -59,6 +59,8 @@ rsconnect/
 
 /data/input/Waarnemingen_Soorten
 
+/data/input/Vector_Bronnen
+
 # Shapefiles
 /data/references/Shapefiles
 
@@ -70,3 +72,6 @@ rsconnect/
 
 /data/cache_test/
 /data/output_test
+
+/data/_archief_input
+
