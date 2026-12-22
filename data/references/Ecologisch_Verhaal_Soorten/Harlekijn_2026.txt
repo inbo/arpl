@@ -1,4 +1,4 @@
-voortplanting_bwk: 2190%, 6230%, 6410%
+voortplanting_bwk: 2190%, 6210%, 6410%
 
 MinOpp_ha: 0.16
 AfstandBiotopen_m:  20

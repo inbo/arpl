@@ -15,7 +15,7 @@ visvrij en zuur. De volwassen imago's benutten de direct aanpalende, windluwe
 heide-, struweel- en bosranden (met name berkenbroekbossen, vliegdennen en 
 gagelstruwelen) voor beschutting, rijping, zonnen en jacht op kleine insecten.
 
-A. Voortplantingsbiotoop ('waterbiotoop_bwk1' geschoond met 'waterbiotoop_notbwk'):
+A. Voortplantingsbiotoop ('waterbiotoop_bwk' geschoond met 'waterbiotoop_notbwk'):
    - BWK-selectie (positief):
        3160%, 3110%, aoo, aoo+, aoo-
        (Natuurlijke dystrofe vennen en plassen, oligotrofe kalkarme wateren 
@@ -23,7 +23,7 @@ A. Voortplantingsbiotoop ('waterbiotoop_bwk1' geschoond met 'waterbiotoop_notbwk
    - Negatieve selectie ('waterbiotoop_notbwk'):
        kn%, ap%, ad%, ah%
        (Mesotrofe tot eutrofe plassen, visvijvers, verrijkte sloten en 
-       recreatiewateren worden integraal afgetrokken via: clamp(water1 - not_water, 0, 1)).
+       recreatiewateren worden integraal afgetrokken via: clamp(water - not_water, 0, 1)).
 
 B. Aanpalend Landbiotoop ('landbiotoop_bwk'):
    - BWK-selectie:
@@ -63,19 +63,16 @@ C. Ruim Landbiotoop & Boscomponent:
 
 4. RUIM LANDBIOTOOP: LANDSCHAPPELIJKE KERN (MIN. 20 HA & >= 60% BOS)
 --------------------------------------------------------------------------------
-Het landschap rond het ven wordt getoetst op robuustheid en bosbedekking:
+Het landschap rond het ven wordt getoetst op robuustheid en bos-/struweelbedekking:
 
 1. Ruime clustering (dist_m = 50 m):
    - Clustering van het ruime landbiotoop op minimaal 20 ha (200.000 m2) 
      werkelijk habitat.
-2. 60% Bos-samenstellingstoets:
+2. 60% Bos- en struweel-samenstellingstoets:
    - Binnen het goedgekeurde 20 ha-cluster wordt via 'terra::zonal' het 
-     percentage bos ('landbiotoop_bwk_ruim_bos') berekend.
-   - Filtervoorwaarde: Het bosaandeel moet minstens 60% bedragen (Percentage_Bos >= 60).
-   - Ecologische functie: In tegenstelling tot de Noordse witsnuitlibel (die een 
-     40% drempel kent over 40 ha) vereist de Venwitsnuitlibel een compactere, 
-     maar sterker door bos en struweel ingesloten matrix (>= 60% bos) om 
-     turbulentie en afkoeling door wind op de kleine heidevennen te minimaliseren.
+     percentage bos en struweel ('landbiotoop_bwk_ruim_bos') berekend.
+   - Filtervoorwaarde: Het bos-/struweelaandeel moet minstens 60% bedragen 
+     (Percentage_Bos >= 60%).
 
 
 5. RUIMTELIJKE INTERACTIES & WATER-FIRST 500 M AFSNIJDING
@@ -87,9 +84,9 @@ De finale habitatschaal wordt bepaald door gerichte koppelingen tussen water en 
    - Landbiotoop moet binnen 10 m van het geschikte waterbiotoop liggen.
    - Ecologische functie: Waarborgt directe interactie tussen oevervegetatie en 
      het open wateroppervlak.
-2. Inbedding in ruim boscomplex (500 m buffer):
+2. Inbedding in ruim heide-/boscomplex (500 m buffer):
    - Zowel water als land moeten liggen binnen een buffer van 500 m rond het 
-     goedgekeurde ruime bosrijke complex (>= 20 ha met >= 60% bos).
+     goedgekeurde ruime complex (>= 20 ha met >= 60% bos/struweel).
 3. Water-First afsnijding (straal_water_m = 500 m):
    - Het goedgekeurde landbiotoop wordt STRIKT afgesneden op maximaal 500 m 
      vanaf de goedgekeurde voortplantingswateren.
@@ -110,7 +107,7 @@ De finale habitatschaal wordt bepaald door gerichte koppelingen tussen water en 
 
 7. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
 --------------------------------------------------------------------------------
-- Dispersiecapaciteit (buffer_m / ARPL): Dynamisch via Excel (Dispersiecap_m)
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 5.000 m (of dynamisch via Excel)
     * Toepassing: ARPL / netwerkanalyses op Vlaams niveau.
     * Ecologische functie: Modelleert de ruimtelijke samenhang en potentiële 
       genetische uitwisseling tussen de geïsoleerde hoogveen- en heidekernen 
@@ -124,7 +121,7 @@ Waterbiotoop drempel      : >= 100 m2 (0.01 ha) dystrofe vennen/veenputten (clus
 Negatieve waterselectie   : Eutrofe/mesotrofe plassen en visvijvers (notbwk) uitgesloten
 Aanpalend landbiotoop     : >= 5 ha heide/bos binnen 10 m van water (clustering: 20 m)
 Ruime landschapseis       : Complex >= 20 ha met >= 60% bos/struweel (clustering: 50 m)
-Landschapsinbedding       : Water en land binnen <= 500 m van ruim boscomplex
+Landschapsinbedding       : Water en land binnen <= 500 m van ruim heide-/boscomplex
 Water-First begrenzing    : Landbiotoop strikt afgesneden op <= 500 m van geschikt water
 Dispersieradius (ARPL)    : 10000 m
 ================================================================================

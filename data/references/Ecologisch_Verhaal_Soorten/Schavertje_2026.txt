@@ -1,17 +1,20 @@
 ================================================================================
 ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: SCHAVERTJE
-Soort: Stenobothrus stigmaticus (sprinkhaan / schrale grasland- & heidehabitats)
+Soort: Stenobothrus stigmaticus (sprinkhaan / borstelgraslanden & ontkalkte duinen)
 Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
 1. KARAKTERISERING HABITAT & SELECTIE
 --------------------------------------------------------------------------------
-- Type habitat: Kortgrazige, schrale en structuurrijke graslanden, droge tot 
-  matig vochtige heiden, jeneverbesstruwelen en open grijze duinen.
+- Type habitat: Kortgrazige, schrale en kruidenrijke borstelgraslanden 
+  (heischrale graslanden) en ontkalkte duingraslanden / duinheiden.
 - BWK-selectie:
-    2130%, 2150%, 2330%, 5130%, 6230%, ha%, hab%, had%, hd%, hn%, hnb%
-    (Grijze duinen, duinheiden, open grasland op landduinen, jeneverbesstruwelen, 
-    heischrale graslanden, droge en vergraste struikheide, droge duingraslanden)
+    6230%, hn%, 2150%, hd%, 2130_hd%
+    (Heischrale graslanden / borstelgraslanden, kustduinheiden, droge 
+    duingraslanden en ontkalkte grijze duinen; bredere struikheiden 'ha%', 
+    vergraste heiden 'hab%'/'had%', jeneverbesstruwelen '5130%', open 
+    landduinen '2330%' en kalkrijke grijze duinen '2130%' zijn uitgesloten om 
+    overschatting te voorkomen).
 - Omgevingslaag (Bodemdrainage):
     * Bron: Drainagekaart Vlaanderen (vlaanderen_drainage_n2khab_10m.tif)
     * Selectieklassen: !g, h, i, h-i (uitsluiting van zeer natte en permanent 
@@ -73,7 +76,7 @@ B. Kleine metapopulatiepatches (1 tot 5 ha) met netwerkeis:
 5. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Schavertje (Stenobothrus stigmaticus)
-Habitattype               : Schrale graslanden, droge/vochtige heiden & duinen
+Habitattype               : Borstelgraslanden (6230/hn) & ontkalkte duinen (2150/hd/2130_hd)
 Bodemfilter               : Drainageklassen != g, h, i, h-i (niet zeer nat)
 Ecoregiofilter            : Ecoregio's 1, 5 t.e.m. 17 (excl. Polders/estuarium)
 Primaire patchvorming     : 50 m zoekstraal, minimum 1 ha drempel

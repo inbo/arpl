@@ -1,0 +1,16 @@
+# De Rekenmotor (`bouw_biotoop_universeel.R`) Stap voor Stap
+
+De functie `bouw_biotoop_universeel()` verwerkt elke soort in vijf opeenvolgende fasen:
+
+1.  **Stap 1 — Parquet-extractie en Caching:** Extraheert per habitattype (`Type`) de fractionele $10\text{ m}$-laag (`laag_<Type>.tif`) naar `data/cache/<soort>/`.
+2.  **Stap 2 — Verwerking per Spoor (`C`** $\rightarrow$ `A` $\rightarrow$ `B`): Verwerkt eerst ondersteunende contextlagen (`Spoor C`), daarna het primaire kern-/voortplantingshabitat (`Spoor A`) en tenslotte het secundaire land-/foerageerhabitat (`Spoor B`).
+    - *2.1 Zelfstandige soort-archetypes:* Op maat gemaakte workflows voor 10 complexe soorten/groepen (o.a. Grutto, Visdief, Zilvermeeuw, Kuststerns, Venlibellen, Waterspitsmuis, Smient, Kleine rietgans, Platte schijfhoren, Kempense heidelibel).
+    - *2.2 Generieke habitatopbouw:* LGP-basis, GRB-waternabijheid, akker-exclusie, negatieve types (`not_...`), hydrografische bronnen en Groenkaart-integratie (4 takken via `Groenkaart_Drempel_m2`).
+    - *2.3 Soortspecifieke verfijningen:* O.a. kleine poelen ($\le 0,40\text{ ha}$) voor amfibieën, struweel-kruidenkoppeling voor Boomkikker en historische boscontinuïteit voor saproxyle kevers.
+    - *2.4 Abiotische filters (D1–D10):* Bodemprofiel, textuur, drainage, overstroming, oud bos, kustzone, snippersluiting, morfologische opening, bebouwings-/wegenbuffers en ecoregioselectie.
+    - *2.5 Clustering & Eilandgrootte:* Groepeert pixels binnen `AfstandBiotopen_m` en filtert eilanden op `MinPatch_ha` (en optionele kern-netwerkstructuur of structuurpercentages).
+3.  **Stap 3 — Ruimtelijke Koppelingen tussen Sporen:** Verbindt deelbiotopen via oeverlengtetoetsen, ecotoonregels of wederzijdse koppeling (`na_clustering` of `cluster_select` binnen `Grens_Afstand_m`).
+4.  **Stap 4 — Complexvorming & Metacluster:** Voegt alle deelbiotopen samen (`voeg_toe_geclamped()`) en toetst op minimale totaaloppervlakte (`MinComplex_ha`) en `Actieradius_m`.
+5.  **Stap 5 — Matrixfilter & Afronding:** Filtert complexen met een te hoog aandeel intensief cultuurgrasland (`Max_Intensief_Grasland_Pct`) en geeft `final_opp` en `cl_opp` terug aan `verwerk_soort.R`.
+
+

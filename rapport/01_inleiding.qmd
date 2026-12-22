@@ -1,0 +1,24 @@
+# Inleiding, Beleidskader en Projectcontext
+
+## Projectkader en Opdrachtgeverschap
+
+Dit technisch rapport documenteert de ruimtelijke modelleringsketen die ontwikkeld werd binnen het INBO-project **SWO Leefgebieden soorten** (INBO-projectcode `26053`, SWO-code `SWO-ANB-INBO-2026-026`, Engelse titel *Habitats Species*). Het project wordt uitgevoerd binnen de samenwerkingsovereenkomst tussen het **Instituut voor Natuur- en Bosonderzoek (INBO)** en het **Agentschap voor Natuur en Bos (ANB)** (opdrachtgever; contactpersoon: Tine Mandonx), in samenwerking met **Natuurpunt** als externe datapartner.
+
+Binnen het INBO wordt het project getrokken door het **Team Soortenbehoud**, in nauwe afstemming met de teams *Aquatisch beheer*, *Biotoopdiversiteit*, *Faunabeheer*, *Monitoring en herstel aquatische fauna*, *Vogels* en *Zoetwaterhabitats*.
+
+## Beleidsrelevantie en Aanleiding
+
+In het kader van de Europese **Vogel- en Habitatrichtlijnrapportage (Natura 2000)** en de **Natuurherstelverordening** heeft ANB nood aan geactualiseerde, gebiedsdekkende kaarten van de leefgebieden van beleidsrelevante soorten in Vlaanderen. Deze kaarten maken het mogelijk om de actuele staat en oppervlakte van soortspecifieke biotopen te evalueren en ruimtelijk gericht natuurherstel te onderbouwen.
+
+In het verleden werden voor deze oefening scripts gebruikt in de **GeoDynamiX**-omgeving van VITO. Omdat deze software niet langer wordt ondersteund, vormt de volledige vertaling, modernisering en ecologische herijking naar een transparante, reproduceerbare **R-omgeving** de kern van dit project.
+
+## Fasering en Eindproducten
+
+Conform het projectplan doorloopt de methodiek vier opeenvolgende fasen:
+
+1.  **Omzetting naar R:** Vertalen van de historische GeoDynamiX-logica naar een universele, data-gedreven R-rekenketen op een uniform $10\text{ m}$-raster (`Vlaanderen_MasterGrid_10m.tif`).
+2.  **Ecologische expertvalidatie:** Toetsen en verfijnen van de soortspecifieke BWK-selecties, abiotische filters en ruimtelijke drempels met INBO- en externe soortexperts, ondersteund door empirische validatie op waarnemingsdata.
+3.  **Potentieel Leefgebied (`01_Potentieel_Leefgebied`):** Landsdekkende berekening van alle abiotisch en biotisch geschikte deelhabitats en hun functionele samenhang in Vlaanderen.
+4.  **Actueel Relevant Potentieel Leefgebied (`02_ARPL`):** Afbakenen van het **Actueel Relevant Potentieel Leefgebied (ARPL)** als een ruimtelijke subset van het potentieel leefgebied — namelijk uitsluitend die geschikte habitatnetwerken die binnen een soortspecifieke dispersieafstand (`Dispersiecap_m`) van een waarneming of territorium (via *waarnemingen.be* / INBO-meetnetten) gelegen zijn.
+
+

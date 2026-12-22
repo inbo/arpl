@@ -1,75 +1,89 @@
 ================================================================================
 ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: GEWONE BRONLIBEL
-Soort: Cordulegaster boltonii (beeklibel / beschaduwde bronbeken in bos- en moerasvalleien)
+Soort: Cordulegaster boltonii (beeklibel / beschaduwde bronbeken in bosrijke valleien)
 Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
 1. KARAKTERISERING HABITATS & BRONLAGEN
 --------------------------------------------------------------------------------
 De Gewone bronlibel is een grote, karakteristieke beeklibel van heldere, 
-zuurstofrijke en permanent stromende bovenlopen van laagland- en bronbeken 
-met een zand- of grindbodem en afwisselend beschaduwde en zonnige oeverzones. 
-De larven leven ingegraven in de zandige beekbodem (2 tot 4 jaar), terwijl de 
-adulten jagen en rijpen langs open bosranden, houtkanten, struwelen en 
-natte beekdalgraslanden in de directe omgeving van de beek.
+koele (zomer < 20°C), zuurstofrijke en permanent stromende bovenlopen van 
+bron- en laaglandbeken met een zand- of grindbodem in een bosrijke omgeving. 
+De larven leven 2 tot 4 jaar ingegraven in de zandige beekbodem, terwijl de 
+adulten jagen en rijpen langs open bosranden, bospaden en beschaduwde 
+beekoevers in het omringende boscomplex.
 
-A. Voortplantingsbiotoop - Spoor A ('voortplanting_bwk' + Huetzon):
-   - BWK waterplantenrijke beken: 3260%
-   - Huetzon kleine laaglandbeken (vlaanderen_huetzon_10m.tif): Bk, Bkk, Bkl, Bkz
-   - Werkelijke oppervlakte: Per 10x10m rastercel worden de BWK-fracties 
-     (BWK_FRAC) en geschikte beektrajecten opgeteld (geclampt op max. 1,0).
+A. Voortplantingsbiotoop - Spoor A ('voortplanting_bwk' via Huetzon & VMM):
+   - Huetzon kleine bron- en bovenloopbeken (vlaanderen_huetzon_10m.tif): 
+     Bk1, Bk2, BkK1, BkK2
+     (Het brede BWK-habitattype '3260%' is verwijderd uit de waterlaag zodat 
+     grote laaglandrivieren zoals de Beneden-Schelde niet meer als bronbeek 
+     meedoen).
+   - Waterkwaliteit (VMM-koppeling in Sectie C2e):
+     * Indien een VMM-waterkwaliteitsraster ('vlaanderen_vmm_waterkwaliteit_10m.tif', 
+       beoordeling minstens goed/zeer goed = groen/blauw) aanwezig is, wordt 
+       het voortplantingswater hiermee gemaskeerd om opgewarmde, eutrofe of 
+       zuurstofarme beken uit te sluiten.
+   - Werkelijke oppervlakte: Per 10x10m rastercel worden de geschikte 
+     bovenlooptrajecten weergegeven (max. 1,0).
 
-B. Direct oever- en rijpingsbiotoop - Spoor B ('landbiotoop_bwk'):
-   - BWK broekbossen, struwelen, houtkanten & natte graslanden/moerassen: 
-     hc%, rbbhc%, hj%, kbb%, kh%, lhb%, lhi%, mc%, rbbmc%, md%, 7140%, 91E0%, 
-     mm%, 7210%, n, n+, n-, sf%, rbbsf%, sm%, rbbsm%, sp%, rbbsp%, sz%, va%, 
-     vm%, vn%
-   - Ecologische rol in het model: Vormt het insectenrijke en luwe jacht- en 
-     rustbiotoop langs de beek en wordt als afzonderlijke deellaag (Spoor B) 
-     mee weggeschreven.
+B. Bosrijk oever- en rijpingsbiotoop - Spoor B ('landbiotoop_bwk') + Groenkaart:
+   - BWK broek-, bron- en loofbossen:
+     91E0%, vm%, vn%, va%, sf%, rbbsf%, lhb%, lhi%, 9120%, qb%, qs%, qa%, 
+     n, n+, n-
+     (Open valleigraslanden en ruigten zoals 'hc%', 'hj%', 'kbb%', 'kh%', 'sp%' 
+     en 'sz%' zijn verwijderd zodat uitsluitend bosbiotopen geselecteerd worden).
+   - Positieve bosverificatie via Groenkaart (Gebruik_Groenkaart = TRUE, Tak D):
+     * De geselecteerde BWK-bospercelen worden strikt geverifieerd met 
+       Groenkaart klasse 1 (opgaand bos >= 3 m hoog), zodat open kapvlaktes 
+       en boomloze percelen wegvallen.
+   - Ecologische rol in het model: Vormt het koele, beschaduwende en 
+     insectenrijke boscomplex langs de bronbeek en wordt als afzonderlijke 
+     deellaag (Spoor B) mee weggeschreven.
 
 
-2. WEDERZIJDSE RUIMTELIJKE KOPPELING WATER-LAND (100 M)
+2. WEDERZIJDSE RUIMTELIJKE KOPPELING WATER-BOS (50 M / 100 M)
 --------------------------------------------------------------------------------
-- Koppeling na clustering (wederzijds binnen <= 100 m):
-    * Waterbiotoop (Spoor A): Enkel geschikte beektrajecten (>= 0,04 ha) die 
-      binnen <= 100 m van een volwaardig landbiotoopcomplex (>= 10 ha) liggen, 
-      worden behouden.
-    * Landbiotoop (Spoor B): Van het omliggende landbiotoopcomplex (>= 10 ha) 
-      wordt uitsluitend de directe beekdalzone binnen <= 100 m van het 
-      geschikte waterbiotoop behouden in het eindbiotoop en de deellagen.
-    * Ecologische functie: Beektrajecten in open, grootschalige akkergebieden 
-      zonder begeleidende bos- of struweelstructuren worden uitgesloten, 
-      terwijl het landbiotoop strak begrensd blijft tot de functionele 100 m 
-      oeverzone rondom de beek.
+- Koppeling na clustering (Grens_Moment = na_clustering):
+    * Waterbiotoop (Spoor A): Enkel geschikte bronbeektrajecten (>= 0,04 ha) 
+      die binnen <= 50 m van een volwaardig opgaand boscomplex (>= 10 ha) 
+      liggen, worden behouden.
+    * Bosbiotoop (Spoor B): Van het omliggende boscomplex (>= 10 ha) wordt 
+      uitsluitend de directe beekdalzone binnen <= 100 m van het geschikte 
+      waterbiotoop behouden in het eindbiotoop en de deellagen.
+    * Ecologische functie: Beektrajecten in open agrarisch landschap zonder 
+      beschaduwend bos worden volledig uitgesloten, waardoor zowel aan de 
+      eis van beschaduwing/koele watertemperatuur als aan het jachthabitat 
+      van de imago's wordt voldaan.
 
 
-3. LANDSCHAPSCLUSTERING (WATER >= 0,04 HA OP 50 M / LAND >= 10 HA OP 50 M)
+3. LANDSCHAPSCLUSTERING (WATER >= 0,04 HA OP 50 M / BOS >= 10 HA OP 50 M)
 --------------------------------------------------------------------------------
 - Clustering waterbiotoop (Spoor A):
     * Zoekstraal clustering: 50 m (fuzzy clustering via 25 m buffer)
     * Oppervlaktedrempel (MinPatch_ha): >= 0,04 ha (400 m2) werkelijk habitat
-- Clustering landbiotoop (Spoor B):
+- Clustering bosbiotoop (Spoor B):
     * Zoekstraal clustering: 50 m (fuzzy clustering via 25 m buffer)
-    * Oppervlaktedrempel (MinPatch_ha): >= 10 ha (100.000 m2) werkelijk habitat
+    * Oppervlaktedrempel (MinPatch_ha): >= 10 ha (100.000 m2) werkelijk boshabitat
 
 
 4. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
 --------------------------------------------------------------------------------
 - Dispersiecapaciteit (Dispersiecap_m / ARPL): 5.000 m (5 km)
     * Toepassing: ARPL / netwerkanalyses op beekdal- en stroomgebiedsniveau.
-    * Ecologische functie: Adulte Gewone bronlibellen volgen beekvalleien en 
-      bosranden over afstanden tot circa 5 km voor voedselvluchten en 
+    * Ecologische functie: Adulte Gewone bronlibellen volgen bosrijke 
+      beekvalleien over afstanden tot circa 5 km voor voedselvluchten en 
       kolonisatie van naburige bronbeken.
 
 
 5. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Gewone bronlibel (Cordulegaster boltonii) - libel
-Deellaag Spoor A (water)  : voortplanting_bwk (3260%) + Huetzon (Bk, Bkk, Bkl, Bkz)
-Deellaag Spoor B (oever)  : landbiotoop_bwk (>= 10 ha op 50 m, begrensd op <= 100 m)
-Koppelingsvoorwaarde      : Wederzijds binnen <= 100 m (na clustering)
-Minimale clusterdrempel   : Water >= 0,04 ha (400 m2) / Landcomplex >= 10 ha
+Deellaag Spoor A (water)  : voortplanting_bwk via Huetzon (Bk1, Bk2, BkK1, BkK2; excl. 3260)
+Deellaag Spoor B (bos)    : landbiotoop_bwk (loof-/broekbos + Groenkaart klasse 1, >= 10 ha, <= 100 m)
+Koppelingsvoorwaarde      : Water <= 50 m van bos (>= 10 ha) / Bos <= 100 m van water
+Minimale clusterdrempel   : Water >= 0,04 ha (400 m2) / Boscomplex >= 10 ha
 Koppelafstand clustering  : 50 m
+Waterkwaliteitsfilter     : Voorbereid op VMM-waterkwaliteitsmasker (groen/blauw) in Sectie C2e
 Dispersieradius (ARPL)    : 5 km (5.000 m)
 ================================================================================

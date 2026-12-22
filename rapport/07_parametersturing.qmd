@@ -1,0 +1,57 @@
+# Data-gedreven Sturing (`Soorten_parameters.xlsx`)
+
+```{r}
+#| label: setup-params-overzicht
+#| echo: false
+#| warning: false
+#| message: false
+
+pad_params <- here::here("data", "input", "Excel_files", "Soorten_parameters.xlsx")
+
+df_sporen <- readxl::read_excel(pad_params, sheet = 1)
+df_defs   <- readxl::read_excel(pad_params, sheet = "Parameter_Definities")
+
+n_soorten <- length(unique(stats::na.omit(tolower(trimws(df_sporen$Soort)))))
+n_rijen   <- nrow(df_sporen)
+n_cols    <- ncol(df_sporen)
+
+# Controleer of er nieuwe kolommen in sheet 1 staan die nog niet in Parameter_Definities staan
+ongedocumenteerd <- setdiff(names(df_sporen), df_defs$Kolomnaam)
+```
+
+Alle ecologische beslisregels, ruimtelijke drempelwaarden en abiotische maskers worden los van de R-code beheerd in het centrale sturingsbestand `data/input/Excel_files/Soorten_parameters.xlsx`. Op het moment van renderen bevat deze sturingstabel **`r n_soorten` unieke soorten**, verdeeld over **`r n_rijen` parametersporen** en **`r n_cols` kolommen**.
+
+Elke rij in het eerste tabblad vertegenwoordigt één deelbiotoop of filterlaag (`Type`) binnen een specifiek verwerkingsspoor (`Spoor C` voor landschapscontext, `Spoor A` voor primair voortplantings- of kernhabitat, en `Spoor B` voor secundair land- of foerageerhabitat). De volledige parameterdefinities worden in hetzelfde Excel-bestand bijgehouden op het tabblad `Parameter_Definities` en hieronder rechtstreeks weergegeven (@tbl-parameter-definities).
+
+```{r}
+#| label: check-ongedocumenteerde-kolommen
+#| echo: false
+#| results: asis
+
+if (length(ongedocumenteerd) > 0) {
+  cat("::: {.callout-warning}\n")
+  cat("## Nog te documenteren parameterkolommen gedetecteerd\n")
+  cat("De volgende kolommen komen wel voor in tabblad 1 van `Soorten_parameters.xlsx`, maar ontbreken nog op het tabblad `Parameter_Definities`: `",
+      paste(ongedocumenteerd, collapse = "`, `"), "`.\n", sep = "")
+  cat(":::\n")
+}
+```
+
+```{r}
+#| label: tbl-parameter-definities
+#| tbl-cap: "Overzicht van de actieve parameterkolommen in Soorten_parameters.xlsx (automatisch gegenereerd uit het tabblad Parameter_Definities)."
+#| echo: false
+#| warning: false
+#| message: false
+
+df_tabel <- df_defs |>
+  dplyr::filter(Kolomnaam %in% names(df_sporen)) |>
+  dplyr::select(
+    `Kolomgroep`         = Kolomgroep,
+    `Kolomnaam`          = Kolomnaam,
+    `Eenheid / Type`     = Eenheid_Type,
+    `Werking in het model` = Werking_in_model
+  )
+
+knitr::kable(df_tabel)
+```

@@ -13,13 +13,17 @@ ondiepe, snel opwarmende en visvrije wateren, in directe samenhang met een luwe,
 bosrijke heide- en hoogveenmatrix (berkenbroekbossen, gagelstruwelen en dennen- 
 en berkenopslag) voor jacht, beschutting en nachtrust.
 
-A. Voortplantingsbiotoop ('waterbiotoop_bwk1' geschoond met 'waterbiotoop_notbwk'):
-   - BWK-selectie (positief): 3160%, 3130%, aoo, aoo+, aoo-, kn%
-     (Natuurlijke dystrofe vennen en plassen, veenputten en overgangszones)
+A. Voortplantingsbiotoop ('waterbiotoop_bwk' geschoond met 'waterbiotoop_notbwk'):
+   - BWK-selectie (positief):
+       3160%, 3130%, 3110%, aoo, aoo+, aoo-
+       (Natuurlijke dystrofe en zwak gebufferde oligotrofe vennen en plassen, 
+       veenputten en natuurlijke verlandingen; kunstmatige/eutrofe wateren 
+       zoals 'kn%' zijn verwijderd zodat de selectie maximaal die van de 
+       Venwitsnuitlibel benadert/begrenst).
    - Negatieve selectie ('waterbiotoop_notbwk'):
-     ad%, ah%, rbbah%, ap%, kn%, 2190%, 3140%, 3150%
-     (Eutrofe/mesotrofe plassen, visvijvers, open beken en duinpannen worden 
-     integraal afgetrokken: clamp(water1 - not_water, 0, 1)).
+       ad%, ah%, rbbah%, ap%, kn%, 2190%, 3140%, 3150%
+       (Eutrofe/mesotrofe plassen, visvijvers, kunstmatige sloten en duinpannen 
+       worden integraal afgetrokken via: clamp(water - not_water, 0, 1)).
 
 B. Aanpalend Landbiotoop ('landbiotoop_bwk'):
    - BWK-selectie: qb%, vn%, vo%, vt%, so%, rbbso%, ppm%, rbbppm%, sf%, 
@@ -62,7 +66,7 @@ C. Ruim Landbiotoop & Boscomponent:
   opgaand bos dat windvang en luwte biedt.
 
 
-4. RUIMTELIJKE KOPPELING & WATER-FIRST 500 M AFSNIJDING
+4. RUIMTELIJKE KOPPELING & WATER-FIRST 500 M AFSNIJDING (SECTIE A5)
 --------------------------------------------------------------------------------
 De finale habitatschaal wordt strikt gestuurd door interacties tussen water en land:
 
@@ -71,9 +75,13 @@ De finale habitatschaal wordt strikt gestuurd door interacties tussen water en l
    - Landbiotoop moet binnen 10 m van het geschikte waterbiotoop liggen.
    - Ecologische functie: Directe grensoverschrijdende interactie tussen oever 
      en opgroei-/jagingsbiotoop.
-2. Inbedding in ruim boscomplex (500 m buffer):
+2. Inbedding in ruim boscomplex (500 m buffer, actief in Sectie A5):
    - Zowel water als land moeten liggen binnen een buffer van 500 m rond het 
      goedgekeurde ruime bosrijke landbiotoop (>= 40 ha met >= 40% bos).
+   - Ecologische functie: Zorgt ervoor dat geïsoleerde heidevennen zonder 
+     grootschalige bosrijke omgeving (>= 40 ha) worden uitgefilterd, zodat het 
+     areaal strikt begrensd blijft tot de echte Kempense vennenkernen (maximaal 
+     het areaal van de Venwitsnuitlibel).
 3. Water-First afsnijding (straal_water_m = 500 m):
    - Het goedgekeurde landbiotoop wordt STRIKT afgesneden op maximaal 500 m 
      vanaf de goedgekeurde voortplantingswateren.
@@ -92,7 +100,7 @@ De finale habitatschaal wordt strikt gestuurd door interacties tussen water en l
 
 6. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
 --------------------------------------------------------------------------------
-- Dispersiecapaciteit (buffer_m / ARPL): 5000 m
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 5000 m
     * Toepassing: ARPL / netwerkanalyses op landschapsniveau.
     * Ecologische functie: Modelleert de verbindingen en uitwisseling tussen 
       de grote Vlaamse heidecomplexen (Campine, Kalmthoutse Heide, Hoge Kempen).
@@ -101,11 +109,11 @@ De finale habitatschaal wordt strikt gestuurd door interacties tussen water en l
 7. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Noordse witsnuitlibel (Leucorrhinia rubicunda)
-Waterbiotoop drempel      : >= 200 m2 (0.02 ha) dystrofe/zure vennen (clustering: 50 m)
-Negatieve waterselectie   : Eutroof/mesotroof water en visvijvers (not_bwk) uitgesloten
+Waterbiotoop drempel      : >= 200 m2 (0.02 ha) dystrofe/oligotrofe vennen (clustering: 50 m)
+Negatieve waterselectie   : Eutroof/mesotroof water, kunstmatige sloten ('kn%') en vijvers uitgesloten
 Aanpalend landbiotoop     : >= 5 ha heide/bos binnen 10 m van water (clustering: 20 m)
 Ruime landschapseis       : Complex >= 40 ha met >= 40% bos (clustering: 50 m)
-Landschapsinbedding       : Water en land binnen <= 500 m van ruim boscomplex
+Landschapsinbedding       : Water en land binnen <= 500 m van ruim boscomplex (Sectie A5)
 Afsnijding land rond water: Maximaal 500 m vanaf goedgekeurd voortplantingswater
 Dispersieradius (ARPL)    : 5000 m
 ================================================================================

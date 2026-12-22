@@ -1,39 +1,42 @@
 ================================================================================
 ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: MAANWATERJUFFER
-Soort: Coenagrion lunulatum (juffer / heidevennen, petgaten & bosrijke overgangen)
+Soort: Coenagrion lunulatum (juffer / zure heidevennen, petgaten & bosrijke overgangen)
 Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
 1. KARAKTERISERING HABITATS & BRONLAGEN
 --------------------------------------------------------------------------------
-De Maanwaterjuffer is een zeldzame, vroeg vliegende juffer en habitatspecialist 
-van koude, zure tot mesotrofe vennen, veenputten en petgaten met een goed 
-ontwikkelde verlandingsvegetatie (o.a. veenmos, drijvende waterplanten en zeggen). 
-De soort vereist visvrije of visarme wateren die beschut liggen tegen harde wind, 
-omgeven door een luw, bosrijk landhabitat (berkenbroekbossen, vochtige heiden, 
-eiken-berkenbossen) voor opwarming, rust en rijping van de imago's.
+De Maanwaterjuffer is een zeldzame, vroeg vliegende boreo-montane juffer en 
+habitatspecialist van koude, zure tot oligotrofe heidevennen, veenputten en 
+petgaten met een goed ontwikkelde verlandingsvegetatie (o.a. veenmos, 
+drijvende waterplanten en zeggen). De soort vereist visvrije of visarme wateren 
+die beschut liggen tegen harde wind, omgeven door een luw, bosrijk landhabitat 
+(berkenbroekbossen, vochtige heiden, eiken-berkenbossen) voor opwarming, rust 
+en rijping van de imago's.
 
-A. Voortplantingsbiotoop ('waterbiotoop_bwk1' geschoond met 'waterbiotoop_notbwk'):
-   - BWK-selectie (positief): ao+, aom+, 3160, 3110
-     (Oligotrofe tot mesotrofe vennen, zure plassen, veenputten en natuurlijke 
-     verlandingswateren)
+A. Voortplantingsbiotoop ('waterbiotoop_bwk' geschoond met 'waterbiotoop_notbwk'):
+   - BWK-selectie (positief):
+       aoo, aoo+, aoo- (exact); 3160%, 3130%, 3110% (bevat)
+       (Strikt oligotrofe tot dystrofe vennen, zure plassen, veenputten en 
+       natuurlijke verlandingswateren; ruimere 'ao+'/'aom+'-vijvers zijn 
+       verwijderd zodat de selectie strenger is dan bij de Speerwaterjuffer).
    - Cel-kwaliteitsdrempel: Alleen cellen met een initiële BWK-fractie >= 0.20 (20%) 
-     worden geselecteerd (min_drempel = 0.20).
+     worden geselecteerd.
    - Negatieve selectie ('waterbiotoop_notbwk'):
-     ad%, ae%, 2190%, 3140%, 3150%, aer%, ap%, kn%
-     (Eutrofe/visrijke wateren, visvijvers, duinpannen en open beken worden 
-     integraal afgetrokken: clamp(water1 - not_water, 0, 1)).
+       ad%, ae%, 2190%, 3140%, 3150%, aer%, ap%, kn%
+       (Eutrofe/visrijke wateren, visvijvers, duinpannen en open beken worden 
+       integraal afgetrokken: clamp(water - not_water, 0, 1)).
 
-B. Aanpalend Landbiotoop ('landbiotoop_bwk1' geschoond met 'landbiotoop_notbwk'):
+B. Aanpalend Landbiotoop ('landbiotoop_bwk' geschoond met 'landbiotoop_notbwk'):
    - BWK-selectie (positief): qb%, vm%, vo%, vt%, so%, rbbso%, ppm%, rbbppm%, 
      sm%, rbbsm%, ceb%, ce%, cm%
      (Vochtige heiden, dopheidevegetaties, berkenbroekbossen, veenbossen en 
      zandige loofbossen)
    - Negatieve selectie ('landbiotoop_notbwk'):
-     cd%, 2310%, 4030%, cg%, cp%, 9120%, cv%, dm%, 2330%, ha%, 6230_ha%, 
-     hr%, 6430%, ku%, 3270%
-     (Droge heiden, stuifzanden, open schraalgraslanden en ruderale ruigten 
-     worden afgetrokken: clamp(land1 - not_land, 0, 1)).
+       cd%, 2310%, 4030%, cg%, cp%, 9120%, cv%, dm%, 2330%, ha%, 6230_ha%, 
+       hr%, 6430%, ku%, 3270%
+       (Droge heiden, stuifzanden, open schraalgraslanden en ruderale ruigten 
+       worden afgetrokken: clamp(land - not_land, 0, 1)).
 
 C. Bosvegetaties binnen Landbiotoop ('landbiotoop_nabij_bos' & 'landbiotoop_ruim_bos'):
    - BWK-selectie: qb%, vm%, vo%, vt%, so%, rbbso%, ppm%, rbbppm%, sm%, rbbsm%, ceb% 
@@ -53,34 +56,40 @@ D. Ruim Landbiotoop ('landbiotoop_bwk_ruim'):
   het niet intensief door vis wordt bevolkt.
 
 
-3. RUIME OMGEVINGSEIS LANDBIOTOOP (>= 50 HA & > 50% BOS/STRUWEEL)
+3. RUIME OMGEVINGSEIS LANDBIOTOOP (>= 60 HA & >= 70% BOS/STRUWEEL)
 --------------------------------------------------------------------------------
 Het landschap rond de voortplantingswateren wordt geëvalueerd op regionale robuustheid:
 
 1. Ruime clustering (dist_m = 50 m):
-   - Het ruime landbiotoop wordt geclusterd op een drempel van minstens 50 ha 
-     (500.000 m2) werkelijk habitat.
-2. Bosstructuureis in ruime schil (> 50% bos):
-   - Binnen elk goedgekeurd 50 ha-complex moet het aandeel houtige opstanden 
-     ('landbiotoop_ruim_bos') strikt groter zijn dan 50% (Percentage_Bos > 50).
+   - Het ruime landbiotoop wordt geclusterd op een drempel van minstens 60 ha 
+     (600.000 m2) werkelijk habitat (aangescherpt t.o.v. de Speerwaterjuffer 
+     die 50 ha vereist).
+2. Bosstructuureis in ruime schil (>= 70% bos):
+   - Binnen elk goedgekeurd 60 ha-complex moet het aandeel houtige opstanden 
+     ('landbiotoop_ruim_bos') minstens 70% bedragen (Percentage_Bos >= 70).
    - Ecologische functie: Garandeert dat de soort uitsluitend behouden blijft 
-     in uitgestrekte, aaneengesloten bos- en heidemozaïeken en sluit 
-     geïsoleerde vennen in agrarische landschappen uit.
+     in uitgestrekte, sterk beboste hoogveen- en heidemozaïeken en sluit 
+     geïsoleerde of open vennen uit.
 
 
-4. WATER-FIRST LANDBIOTOOP FILTERING (10 HA & >= 40% BOS BINNEN 500 M)
+4. RUIMTELIJKE INTERACTIES & WATER-FIRST 500 M AFSNIJDING (SECTIE A5)
 --------------------------------------------------------------------------------
-Het landbiotoop wordt direct aangestuurd vanuit de goedgekeurde voortplantingsvennen:
+De finale habitatschaal wordt strikt gestuurd vanuit de goedgekeurde voortplantingsvennen:
 
-1. Afsnijding op waternabijheid (straal_water_m = 500 m):
-   - Alleen het gezuiverde landbiotoop dat binnen een buffer van 500 m rond het 
-     goedgekeurde waterbiotoop ligt, wordt geselecteerd.
-2. Minimale oppervlakte landbiotoop (dist_m = 20 m):
-   - Binnen deze 500 m buffer moet het aaneengesloten landbiotoop minstens 10 ha 
-     (100.000 m2) werkelijk habitat omvatten.
-3. Bospercentage in aanpalend land (>= 40% bos):
-   - Binnen dit 10 ha landcluster moet minstens 40% van de oppervlakte bestaan 
-     uit bos/struweel ('landbiotoop_nabij_bos').
+1. Wederzijdse oeverkoppeling (Grens_Afstand_m = 20 m):
+   - Waterbiotoop moet binnen 20 m van het aanpalende landbiotoop (>= 10 ha) liggen.
+   - Landbiotoop moet binnen 20 m van het geschikte waterbiotoop liggen.
+2. Minimale oppervlakte en bosstructuur aanpalend landbiotoop (dist_m = 20 m):
+   - Het aanpalende landbiotoop moet minstens 10 ha (100.000 m2) werkelijk 
+     habitat omvatten met minimaal 60% bos/struweel ('landbiotoop_nabij_bos') 
+     binnen een 50 m-bufferzone rond het landcluster (identiek aan de toets 
+     voor de Speerwaterjuffer).
+3. Inbedding in ruim boscomplex (500 m buffer, actief in Sectie A5):
+   - Zowel water als land moeten liggen binnen een buffer van 500 m rond het 
+     goedgekeurde ruime boscomplex (>= 60 ha met >= 70% bos).
+4. Water-First afsnijding (straal_water_m = 500 m):
+   - Alleen het goedgekeurde landbiotoop dat binnen een buffer van 500 m rond 
+     de gekoppelde voortplantingsvennen ligt, wordt behouden.
    - Ecologische functie: Pas uitgeslopen juffers verlaten het water en trekken 
      de omliggende bossen en struwelen in om te rijpen en te jagen op kleine 
      insecten in een windluwe, warme microklimatologische omgeving.
@@ -89,15 +98,15 @@ Het landbiotoop wordt direct aangestuurd vanuit de goedgekeurde voortplantingsve
 5. FINALE SAMENVOEGING & NETWERK-ID'S
 --------------------------------------------------------------------------------
 - Definitief leefgebied: Additieve cover (clamp max. 1.0) van:
-    1. Het goedgekeurde waterbiotoop (>= 200 m2)
-    2. Het goedgekeurde landbiotoop (>= 10 ha, >= 40% bos, binnen 500 m van water)
+    1. Het goedgekeurde waterbiotoop (>= 200 m2, gekoppeld op 20 m en 500 m)
+    2. Het goedgekeurde landbiotoop (>= 10 ha, >= 60% bos, binnen 500 m van water)
 - Analytische netwerken worden gevormd via 8-richtingen buurcellen op de 
   gecombineerde water-landlaag.
 
 
 6. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
 --------------------------------------------------------------------------------
-- Dispersiecapaciteit (buffer_m / ARPL): 5000 m
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 5000 m
     * Toepassing: ARPL / netwerkanalyses op landschapsniveau.
     * Ecologische functie: Maanwaterjuffers zijn relatief honkvaste juffers die 
       voornamelijk langs bosranden en luwe corridors bewegen; de dispersiecapaciteit 
@@ -109,10 +118,10 @@ Het landbiotoop wordt direct aangestuurd vanuit de goedgekeurde voortplantingsve
 --------------------------------------------------------------------------------
 Doelpopulatie             : Maanwaterjuffer (Coenagrion lunulatum)
 Minimale celkwaliteit water: Initiële fractie >= 0.20 (20%)
-Waterbiotoop drempel      : >= 200 m2 (0.02 ha) oligotroof/mesotroof ven (clustering: 10 m)
-Negatieve selectie water  : Eutrofe plassen, visvijvers en beken (not_bwk) uitgesloten
-Aanpalend landbiotoop     : >= 10 ha binnen 500 m van water (clustering: 20 m)
-Bosaandeel aanpalend land : Minimaal 40% bos/struweel per 10 ha landcluster
-Ruime landschapseis       : Complex >= 50 ha met > 50% bos/struweel (clustering: 50 m)
+Waterbiotoop drempel      : >= 200 m2 (0.02 ha) strikt oligotroof/dystroof ven (aoo/3160/3130/3110)
+Negatieve selectie water  : Eutrofe/mesotrofe plassen, vijvers en beken (not_bwk) uitgesloten
+Aanpalend landbiotoop     : >= 10 ha binnen 20 m (oever) en <= 500 m van water (clustering: 20 m)
+Bosaandeel aanpalend land : Minimaal 60% bos/struweel per 10 ha landcluster (incl. 50 m zone)
+Ruime landschapseis       : Complex >= 60 ha met >= 70% bos/struweel (clustering: 50 m, Sectie A5)
 Dispersieradius (ARPL)    : 5000 m
 ================================================================================

@@ -1,84 +1,75 @@
 ================================================================================
 ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: JUCHTLEERKEVER
-Soort: Osmoderma eremita (saproxyle kever / holle bomen, parken, dreven & KLE)
+Soort: Osmoderma eremita (saproxyle kever van oude holle loofbomen / veteraanbomen)
 Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
-1. KARAKTERISERING HABITATS & BRONLAGEN
+1. KARAKTERISERING HABITAT & SELECTIE
 --------------------------------------------------------------------------------
-De Juchtleerkever (of Kluizenaarskever) is een prioritair beschermde Europese 
-Habitatrichtlijnsoort (Bijlage II & IV) en een van de meest iconische saproxyle 
-relictsoorten van West-Europa. De soort is strikt afhankelijk van reusachtige, 
-overjarige, door wit- en bruinrotschimmels uitgeholde loofbomen – voornamelijk 
-eik (Quercus), beuk (Fagus), linde (Tilia), iep (Ulmus), knotwilg (Salix) en 
-oude fruitbomen. De larven ontwikkelen zich gedurende 2 tot 4 jaar in grote 
-hoeveelheden houtmolm die zich ophoopt in de holle stamvoet of in holtes van 
-dikke gesteltakken. 
+De juchtleerkever is een uiterst honkvaste saproxyle kever die leeft in grote, 
+met houtmolm gevulde boomholtes van oude, zonbeschenen loofbomen (eik, linde, 
+knotwilg, hoogstamfruitbomen). Omdat de soort zich nauwelijks verspreidt en 
+holtevorming eeuwen duurt, combineert het model actuele landschapselementen 
+met historische landgebruikscontinuïteit ('LU continuity_2022_M3.sdat').
 
-De soort vermijdt gesloten, donkere en vochtige oerbossen; de holle bomen 
-moeten voldoende warmte en zoninstraling ontvangen. Daarom zijn parken, 
-kasteeldomeinen, oude dreven, open bosranden, houtkanten en monumentale solitaire 
-bomen in het cultuurlandschap de voornaamste leefgebieden.
+A. Historische continuïteit ('LU continuity_2022_M3.sdat'):
+   - Bos- en boomgaardcontinuïteit ('m_hist_bos_bg'):
+       * Codes 3300, 3330, 3333 (bos continu sinds minstens 1969, 1873 of 1775/Ferraris).
+       * Codes 8800, 8880, 8888 (boomgaard continu sinds minstens 1969, 1873 of 1775).
+   - Oud onbebouwd cultuurlandschap ('m_hist_oud_cl'):
+       * Codes 1110, 1111, 3300, 3330, 3333, 4440, 4444, 8800, 8880, 8888 
+         (onbebouwd agrarisch of bosrijk cultuurlandschap continu sinds minstens 1873).
 
-A. Doelbiotoop Kleine Landschapselementen & Parken ('bwk'):
-   - BWK-selectie:
-       kj%, kj+%, kp%, kp+%, kpk%, kpk+%, lhb%, pa%
-       (Knotbomenrijen, houtkanten, kasteel- en villaparken met monumentale bomen, 
-       parkbossen en oude lanen)
-   - Noot habitatstatus: Zoals afgesproken blijft 'hg' (en afgeleiden) 
-     consequent uitgesloten als habitat.
+B. Drie ecologische habitatpijlers (Groenkaart klasse 1 + BWK):
+   - Ongeschikte bostypes uitgesloten: Naaldbossen, broekbossen en korte-omloop-
+     populierenbossen worden uitgesloten via BWK-codes:
+       pa, pi, pm, pp, rbbppm, vm, 91E0, vn, vo, vt, 91D0, l, lh.
+   - Pijler 1 - Parken & oude zonnige bosranden ('park_oud_bosrand'):
+       * 30 m zonnige buitenrand van loofbossen (Groenkaart klasse 1 binnen 
+         15 m van open groen klassen 2-4, uitgebreid tot 30 m randdiepte) + 
+         kasteel- en landschapsparken (BWK-codes kp, kp+, kpk, kpk+, ua), 
+         gefilterd op historische bos- of boomgaardcontinuïteit ('m_hist_bos_bg').
+   - Pijler 2 - Hoogstamboomgaarden ('hoogstamboomgaard'):
+       * BWK-codes kj en kj+ met opgaand hooggroen (Groenkaart klasse 1) op 
+         historisch continu bos/boomgaard ('m_hist_bos_bg'), aangevuld met 
+         alle goed ontwikkelde oude hoogstamboomgaarden ('kj+').
+   - Pijler 3 - Gebufferde houtkanten & knotbomenrijen ('houtkanten_gebufferd'):
+       * BWK-codes kh, kh+, kb, kb+ met opgaand hooggroen (Groenkaart klasse 1) 
+         binnen oud onbebouwd cultuurlandschap ('m_hist_oud_cl'), gebufferd met 
+         15 m zodat lijnvormige knotbomenrijen en houtkanten volwaardige 
+         leefgebiedstroken vormen.
 
-B. Houtige KLE's uit de Groenkaart 2021 ('groenkaart'):
-   - Bomen en struweel (klassen 1 en 2) die direct contact maken met open 
-     ruimte / cultuurland (klassen 2, 3, 4). Dit detecteert dreven, 
-     bomenrijen en zonnige bosranden die niet expliciet als 'kp' of 'kj' 
-     op het BWK staan.
 
-
-2. RUIMTELIJKE CONFIGURATIE: KLE-EXTRACTIE & RANDZONES
+2. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPELS
 --------------------------------------------------------------------------------
-1. Contactzone-detectie (10 m bomen-open):
-   - Bomen (klasse 1) binnen <= 10 m van open land (waarden 2, 3, 4) worden 
-     geselecteerd als zonnige bomenrij of randzone (r_kle_groenkaart).
-2. Fusie:
-   - De BWK-parken en knotboomcomplexen ('bwk_opp') worden samengevoegd met de 
-     Groenkaart-bomenrijen via een cover-operatie (clamp max. 1.0).
+- Deelhabitatclustering ('MinPatch_ha') & overbruggingsafstand ('AfstandBiotopen_m'):
+    * Groepeert nabijgelegen veteraanboom-clusters (parken, hoogstamboomgaarden 
+      en knotbomenrijen) binnen vliegafstand tot functionele netwerken.
+- Minimale complexoppervlakte ('MinComplex_ha'):
+    * Waarborgt dat een netwerk voldoende bomen bevat om over meerdere generaties 
+      een continue aanvoer van geschikte holtes te garanderen.
 
 
-3. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPELS
+3. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
 --------------------------------------------------------------------------------
-De Juchtleerkever is een extreem honkvast en sedentair insect; meer dan 80% van 
-de volwassen kevers verlaat de geboorteboom nooit gedurende hun korte volwassen 
-leven (enkele weken in de zomer). Een lokale metapopulatie kan tientallen jaren 
-overleven in een klein cluster van enkele holle bomen binnen een park of dreef.
-
-- Overbruggingsafstand (dist_m): 50 m
-   * Cellen binnen 50 m worden samengevoegd (overbrugt openingen in lanen, 
-     gazons in parken en graspaden tussen bomen).
-- Minimale clusteroppervlakte: >= 0.5 ha (5.000 m2 werkelijk habitat)
-   * Ecologische functie: Een dreef of parkgedeelte van minstens 0.5 ha aan 
-     kruinen en bomen omvat voldoende potentiële nestbomen om generaties lang 
-     als habitatbron te fungeren. Snippers onder 0.5 ha (enkele losse jonge 
-     boompjes) worden uitgesloten.
+- Dispersiecapaciteit ('Dispersiecap_m' / ARPL): 200 - 500 m
+    * Toepassing: ARPL / connectiviteitsanalyse tussen historische kasteelparken, 
+      oude bosranden, hoogstamboomgaarden (o.a. Voerstreek, Haspengouw, 
+      Vlaamse Ardennen) en knotwilgennetwerken.
+    * Ecologische functie: De juchtleerkever is zeer honkvast; individuen 
+      verlaten hun geboorteboom zelden en verplaatsen zich doorgaans slechts over 
+      enkele honderden meters.
 
 
-4. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
+4. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
-- Dispersiecapaciteit (buffer_m / ARPL): 500 m
-   * Toepassing: ARPL / netwerkanalyses op landschapsniveau.
-   * Ecologische functie: Hoewel zeldzame dispersievluchten tot circa 1 km 
-     zijn gedocumenteerd, is de effectieve uitwisseling tussen holle bomen 
-     beperkt tot circa 250 - 500 m. De dispersiecapaciteit brengt de acute 
-     genetische isolatie tussen kasteeldomeinen en historische parken in beeld.
-
-
-5. BEKNOPT PARAMETEROVERZICHT
---------------------------------------------------------------------------------
-Doelpopulatie             : Juchtleerkever / Kluizenaarskever (Osmoderma eremita)
-Doelbiotoop               : Parken, kasteeldomeinen, dreven, knotbomenrijen & bosranden
-Bronlagen                 : BWK (kj, kp, kpk) + Groenkaart (bomen grenzend aan open groen)
-Fusiemethode              : Cover (BWK aangevuld met Groenkaart-KLE)
-Overbruggingsafstand      : 50 m (lanen en parkruimten)
-Minimale clusteroppervlak : >= 0.5 ha (5.000 m2 werkelijk bomenareaal)
-Dispersieradius (ARPL)    : 500 m
+Doelpopulatie             : Juchtleerkever (Osmoderma eremita)
+Historische basis         : LU continuity_2022_M3.sdat (bos/boomgaard continu 
+                            sinds >= 1969/1873/1775; cultuurlandschap >= 1873)
+Habitatpijlers (3)        : 1. Parken (kp/kpk/ua) & 30m zonnige loofbosranden
+                            2. Hoogstamboomgaarden (kj op hist. basis + alle kj+)
+                            3. Knotbomenrijen & houtkanten (kh/kh+/kb/kb+ met 15m buffer)
+Uitgesloten bostypes      : Naald-, broek- en populierenbos (pa, pi, pm, pp, 
+                            rbbppm, vm, 91E0, vn, vo, vt, 91D0, l, lh)
+Dispersieradius (ARPL)    : 200 - 500 m (Dispersiecap_m)
 ================================================================================
