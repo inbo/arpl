@@ -18,7 +18,6 @@ bouw_biotoop_universeel <- function(soort_naam,
   dir.create(soort_cache, showWarnings = FALSE, recursive = TRUE)
   
   # Centrale soortflags
-  # Centrale soortflags
   is_knoflookpad        <- bestandsnaam %in% c("knoflookpad", "pelobatesfuscus")
   is_vroedmeester       <- bestandsnaam %in% c("vroedmeesterpad", "alytesobstetricans")
   is_amfibie_poel       <- is_knoflookpad || is_vroedmeester
@@ -259,6 +258,293 @@ bouw_biotoop_universeel <- function(soort_naam,
     
     message(sprintf("\n    🔹 Verwerken van laag/spoor: %s (Spoor %s)...", tp_naam, huidig_spoor))
     r_huidig <- if (tp_naam %in% names(lagen_ruw)) lagen_ruw[[tp_naam]] else (master_grid * NA_real_)
+    
+    # --- A1b. Woudaap (Ixobrychus minutus) - v7a rietkraag- & afbakeningsarchetype (Excel-gestuurd, GDAL/RAM-veilig) ---
+    if (bestandsnaam %in% c("woudaap", "ixobrychusminutus")) {
+      if (huidig_spoor != "A") next
+      if ("riet_aan_water" %in% names(verwerkte_sporen)) next
+      
+      # 0. Parameters rechtstreeks uit Soorten_parameters.xlsx lezen (met v7a-waarden als veilige fallback)
+      rij_riet <- params_soort[tolower(trimws(params_soort$Type)) == "riet", ][1, ]
+      rij_sz   <- params_soort[tolower(trimws(params_soort$Type)) == "struweel_zeggen", ][1, ]
+      rij_wat  <- params_soort[tolower(trimws(params_soort$Type)) == "openwater", ][1, ]
+      
+      dist_riet_m   <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij_riet, "Water_Afstand_m", NA)), 50))
+      dist_sz_m     <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij_sz,   "Water_Afstand_m", NA)), 20))
+      min_plas_ha   <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij_wat,  "MinPatch_ha", NA)),     0.25))
+      oever_buf_m   <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij_wat,  "Water_Afstand_m", NA)), 25))
+      cluster_buf_m <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij_riet, "AfstandBiotopen_m", NA)), 50)) / 2
+      min_riet_ha   <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij_riet, "MinPatch_ha", NA)),     0.5))
+      min_kraag_m   <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij_riet, "Min_Rand_Lengte_m", NA)), 200))
+      sluit_buf_m   <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij_riet, "Sluit_Buffer_m", NA)),  25))
+      
+      message(sprintf(
+        "\n    🔹 Woudaap-archetype (v7a) | riet<=%dm, sz<=%dm, plas>=%.2fha, oever=%dm, min_riet=%.2fha, kraag>=%dm, sluit=%dm",
+        as.integer(dist_riet_m), as.integer(dist_sz_m), min_plas_ha,
+        as.integer(oever_buf_m), min_riet_ha, as.integer(min_kraag_m), as.integer(sluit_buf_m)
+      ))
+      
+      # RAM-veilige Euclidische bufferfunctie via qgisprocess (GDAL proximity in C++ op schijf)
+      buf_bin <- function(r, w) {
+        f_in  <- tempfile(fileext = ".tif")
+        f_out <- tempfile(fileext = ".tif")
+        f_res <- tempfile(fileext = ".tif")
+        
+        r_b <- terra::ifel(!is.na(r) & r > 0, 1L, 0L,
+                           filename = f_in, overwrite = TRUE, datatype = "INT1U")
+        rm(r_b)
+        
+        qgisprocess::qgis_run_algorithm(
+          "gdal:proximity",
+          INPUT            = f_in,
+          BAND             = 1,
+          VALUES           = "1",
+          UNITS            = 0,
+          MAX_DISTANCE     = w,
+          REPLACE          = 1,
+          NODATA           = 0,
+          DATA_TYPE        = 0,
+          CREATION_OPTIONS = "COMPRESS=LZW",
+          OUTPUT           = f_out,
+          .quiet           = TRUE
+        )
+        unlink(f_in)
+        
+        r_raw <- terra::rast(f_out)
+        # Garantie: de originele pixels uit 'r' blijven ALTIJD 1 (ook als gdal:proximity ze overschrijft!)
+        r_res <- terra::ifel((!is.na(r_raw) & r_raw == 1L) | (!is.na(r) & r > 0), 1L, NA_integer_,
+                             filename = f_res, overwrite = TRUE, datatype = "INT1U")
+        rm(r_raw); unlink(f_out); gc(verbose = FALSE)
+        return(r_res)
+      }
+      
+      cat("W0: start A1b\n"); flush.console()
+      # 1. Basis-rasters uit Parquet-extractie (Stap 1)
+      r_riet <- if ("riet" %in% names(lagen_ruw)) lagen_ruw[["riet"]] else (master_grid * NA_real_)
+      r_sz   <- if ("struweel_zeggen" %in% names(lagen_ruw)) lagen_ruw[["struweel_zeggen"]] else (master_grid * NA_real_)
+      r_wat  <- if ("openwater" %in% names(lagen_ruw)) lagen_ruw[["openwater"]] else (master_grid * NA_real_)
+      
+      # Uitsluitingsmaskers op open water (Spuikom Oostende + Antitankkanaal)
+      maskers_water <- c(
+        here::here("data", "input", "Raster_Vlaanderen", "Spuikom.tif"),
+        here::here("data", "input", "Raster_Vlaanderen", "Antitankkanaal.tif")
+      )
+      for (f_m in maskers_water) {
+        if (file.exists(f_m) && !is_leeg(r_wat)) {
+          r_m <- terra::rast(f_m)
+          if (!is.null(terra::intersect(terra::ext(r_m), terra::ext(r_wat)))) {
+            r_m <- terra::crop(r_m, r_wat, snap = "near")
+            if (!terra::compareGeom(r_wat, r_m, stopOnError = FALSE)) {
+              r_m <- terra::resample(r_m, r_wat, method = "near")
+            }
+            f_wat_clean <- tempfile(fileext = ".tif")
+            r_wat <- terra::mask(r_wat, r_m, inverse = TRUE,
+                                 filename = f_wat_clean, overwrite = TRUE, datatype = "FLT4S")
+          }
+          rm(r_m); gc(verbose = FALSE)
+        }
+      }
+      cat(sprintf("W1_debug: r_wat = %.2f ha | r_riet = %.2f ha\n",
+                  calc_ha_exact(r_wat), calc_ha_exact(r_riet))); flush.console()
+      
+      # Optionele aftrek van not_openwater (bv. 'app-' dokken) op open water vóór buffers
+      if ("not_openwater" %in% names(lagen_ruw) && !is_leeg(lagen_ruw[["not_openwater"]])) {
+        r_neg_w    <- terra::ifel(is.na(lagen_ruw[["not_openwater"]]), 0, lagen_ruw[["not_openwater"]],
+                                  filename = tempfile(fileext = ".tif"), overwrite = TRUE, datatype = "FLT4S")
+        f_wat_nw   <- tempfile(fileext = ".tif")
+        r_wat      <- terra::ifel((r_wat - r_neg_w) > 0, terra::clamp(r_wat - r_neg_w, 0, 1.0), NA_real_,
+                                  filename = f_wat_nw, overwrite = TRUE, datatype = "FLT4S")
+        rm(r_neg_w); gc(verbose = FALSE)
+      }
+      
+      # Optionele aftrek van populier/not_populier op vegetatie
+      if ("not_populier" %in% names(lagen_ruw) && !is_leeg(lagen_ruw[["not_populier"]])) {
+        r_neg_pop <- terra::ifel(is.na(lagen_ruw[["not_populier"]]), 0, lagen_ruw[["not_populier"]],
+                                 filename = tempfile(fileext = ".tif"), overwrite = TRUE, datatype = "FLT4S")
+        r_riet    <- terra::ifel((r_riet - r_neg_pop) > 0, terra::clamp(r_riet - r_neg_pop, 0, 1.0), NA_real_,
+                                 filename = tempfile(fileext = ".tif"), overwrite = TRUE, datatype = "FLT4S")
+        r_sz      <- terra::ifel((r_sz   - r_neg_pop) > 0, terra::clamp(r_sz   - r_neg_pop, 0, 1.0), NA_real_,
+                                 filename = tempfile(fileext = ".tif"), overwrite = TRUE, datatype = "FLT4S")
+        rm(r_neg_pop); gc(verbose = FALSE)
+      }
+      
+      if (is_leeg(r_wat) || is_leeg(r_riet)) {
+        verwerkte_sporen[["riet_aan_water"]] <- master_grid * NA_real_
+        verwerkte_sporen[["oeverzone"]]      <- master_grid * NA_real_
+        verwerkte_sporen[["afbakening"]]     <- master_grid * NA_real_
+        next
+      }
+      cat("W1: Spuikom & water klaar\n"); flush.console()
+      
+      # 2. R1 & R2: Riet <= dist_riet_m van water; struweel/zeggen <= dist_sz_m van water
+      m_w_riet <- buf_bin(r_wat, dist_riet_m)
+      m_w_sz   <- buf_bin(r_wat, dist_sz_m)
+      
+      r_r1 <- terra::mask(r_riet, m_w_riet, filename = tempfile(fileext = ".tif"), overwrite = TRUE, datatype = "FLT4S")
+      r_r2 <- if (!is_leeg(r_sz)) {
+        terra::mask(r_sz, m_w_sz, filename = tempfile(fileext = ".tif"), overwrite = TRUE, datatype = "FLT4S")
+      } else {
+        master_grid * NA_real_
+      }
+      r_V  <- voeg_toe_geclamped(r_r1, r_r2)
+      cat(sprintf("W2_debug: r_r1 = %.2f ha | r_r2 = %.2f ha | r_V = %.2f ha\n",
+                  calc_ha_exact(r_r1), calc_ha_exact(r_r2), calc_ha_exact(r_V))); flush.console()
+      rm(m_w_riet, m_w_sz); gc(verbose = FALSE)
+      
+      # 3. R3: Oeverzone (oever_buf_m) rond plassen >= min_plas_ha die binnen dist_riet_m van vegetatie (V) liggen
+      r_r3 <- master_grid * NA_real_
+      if (!is_leeg(r_V)) {
+        cat("W3a: start cluster_filter_universeel op r_wat\n"); flush.console()
+        res_wb <- cluster_filter_universeel(r_wat, r_wat, min_opp_ha = min_plas_ha, afstand_m = 0, werkelijk = TRUE)
+        r_wb   <- res_wb$raster
+        if (!is_leeg(r_wb)) {
+          cat("W3b: start buf_bin op r_V (GDAL proximity)\n"); flush.console()
+          m_V50 <- buf_bin(r_V, dist_riet_m)
+          
+          cat("W3b2: plas-ID's binnen 50m zoeken via mask + freq (RAM-veilig)\n"); flush.console()
+          f_wb_hit <- tempfile(fileext = ".tif")
+          r_wb_hit <- terra::mask(res_wb$clusters, m_V50, filename = f_wb_hit, overwrite = TRUE)
+          dt_hit   <- data.table::as.data.table(terra::freq(r_wb_hit))
+          wb_ids   <- as.integer(na.omit(dt_hit[[2]]))
+          wb_ids   <- wb_ids[wb_ids > 0]
+          rm(m_V50, r_wb_hit, dt_hit); unlink(f_wb_hit); gc(verbose = FALSE)
+          
+          if (length(wb_ids) > 0) {
+            cat(sprintf("W3c: %d plassen matchen (classify naar schijf)\n", length(wb_ids))); flush.console()
+            f_wb_ok <- tempfile(fileext = ".tif")
+            rcl_wb  <- cbind(as.integer(wb_ids), 1L)
+            r_wb_ok <- terra::classify(res_wb$clusters, rcl = rcl_wb, others = NA_real_,
+                                       filename = f_wb_ok, overwrite = TRUE, datatype = "INT1U")
+            r_out   <- buf_bin(r_wb_ok, oever_buf_m)
+            
+            f_r3    <- tempfile(fileext = ".tif")
+            r_r3    <- terra::ifel(!is.na(r_out) & is.na(r_wb_ok), 0.5, NA_real_,
+                                   filename = f_r3, overwrite = TRUE, datatype = "FLT4S")
+            rm(r_wb_ok, r_out, rcl_wb); unlink(f_wb_ok); gc(verbose = FALSE)
+          }
+        }
+        if (!is.null(res_wb$clusters) && !is.null(attr(res_wb$clusters, "tmp_file"))) {
+          unlink(attr(res_wb$clusters, "tmp_file"))
+        }
+        rm(res_wb, r_wb); gc(verbose = FALSE)
+      }
+      cat("W3: R3 klaar\n"); flush.console()
+      
+      # 4. Gebieden clusteren (binnen 2 * cluster_buf_m = 1 gebied) + R5 filter: >= min_riet_ha & >= min_kraag_m
+      r_kandidaat <- voeg_toe_geclamped(r_V, r_r3)
+      r_ges       <- master_grid * NA_real_
+      
+      if (!is_leeg(r_kandidaat) && !is_leeg(r_r1)) {
+        m_buf_cl <- buf_bin(r_kandidaat, cluster_buf_m)
+        cl_geb   <- clump_fast(m_buf_cl, diag = FALSE, titel = "cl_woudaap_geb")
+        rm(m_buf_cl); gc(verbose = FALSE)
+        
+        # Veiligheidscheck: zorg dat cl_geb exact dezelfde grid-uitlijning heeft als r_r1
+        if (!terra::compareGeom(r_r1, cl_geb, stopOnError = FALSE)) {
+          cat("W4_fix: cl_geb had andere extent/grid -> alignen op r_r1!\n"); flush.console()
+          cl_geb <- terra::resample(cl_geb, r_r1, method = "near",
+                                    filename = tempfile(fileext = ".tif"), overwrite = TRUE)
+        }
+        
+        # Direct cell-aligned vector read (bypasses terra::zonal NaN & terra::extract bugs)
+        v_r1  <- terra::values(r_r1,   mat = FALSE)
+        v_cl  <- terra::values(cl_geb, mat = FALSE)
+        
+        cat(sprintf("W4_chk_vec: len=%d | r1 notNA=%d | cl notNA=%d | overlap=%d\n",
+                    length(v_r1), sum(!is.na(v_r1)), sum(!is.na(v_cl)),
+                    sum(!is.na(v_r1) & !is.na(v_cl) & v_cl > 0))); flush.console()
+        
+        ok_idx <- which(!is.na(v_r1) & !is.na(v_cl) & v_cl > 0)
+        if (length(ok_idx) > 0) {
+          dt_r <- data.table::data.table(ID = as.integer(v_cl[ok_idx]), riet_som = as.numeric(v_r1[ok_idx]))[
+            , .(riet_som = sum(riet_som, na.rm = TRUE)), by = ID
+          ]
+        } else {
+          dt_r <- data.table::data.table(ID = integer(0), riet_som = numeric(0))
+        }
+        
+        # 3. Oevercontact (kraag_m)
+        m_w10     <- buf_bin(r_wat, 15)
+        f_kr      <- tempfile(fileext = ".tif")
+        r_kraag_m <- terra::ifel(!is.na(r_r1) & !is.na(m_w10), 10.0, NA_real_,
+                                 filename = f_kr, overwrite = TRUE, datatype = "FLT4S")
+        rm(m_w10); gc(verbose = FALSE)
+        
+        v_kr     <- terra::values(r_kraag_m, mat = FALSE)
+        ok_k_idx <- which(!is.na(v_kr) & !is.na(v_cl) & v_cl > 0)
+        if (length(ok_k_idx) > 0) {
+          dt_k <- data.table::data.table(ID = as.integer(v_cl[ok_k_idx]), kraag_m = 10.0)[
+            , .(kraag_m = sum(kraag_m, na.rm = TRUE)), by = ID
+          ]
+        } else {
+          dt_k <- data.table::data.table(ID = integer(0), kraag_m = numeric(0))
+        }
+        rm(r_kraag_m, v_r1, v_cl, v_kr); unlink(f_kr); gc(verbose = FALSE)
+        
+        # 4. Samenvoegen
+        dt_cs <- merge(dt_r, dt_k, by = "ID", all = TRUE)
+        dt_cs[is.na(riet_som), riet_som := 0]
+        dt_cs[is.na(kraag_m),  kraag_m  := 0]
+        dt_cs[, riet_ha := riet_som * 0.01]
+        
+        cat(sprintf("W4_debug: %d clusters | max riet=%.2f ha | max kraag=%.0f m | riet>=%.2f: %d | kraag>=%d: %d\n",
+                    nrow(dt_cs), max(dt_cs$riet_ha, na.rm = TRUE), max(dt_cs$kraag_m, na.rm = TRUE),
+                    min_riet_ha, sum(dt_cs$riet_ha >= min_riet_ha),
+                    as.integer(min_kraag_m), sum(dt_cs$kraag_m >= min_kraag_m))); flush.console()
+        
+        # Selecteer geldige clusters via classify (RAM-veilig, geen INT1U-warning!)
+        ok_ids <- dt_cs[!is.na(ID) & ID > 0 & riet_ha >= min_riet_ha & kraag_m >= min_kraag_m, ID]
+        cat(sprintf("W4b: %d gebieden voldoen aan >= %.2fha & >= %dm\n",
+                    length(ok_ids), min_riet_ha, as.integer(min_kraag_m))); flush.console()
+        
+        if (length(ok_ids) > 0) {
+          f_ok   <- tempfile(fileext = ".tif")
+          rcl_ok <- cbind(as.integer(ok_ids), 1L)
+          r_ok   <- terra::classify(cl_geb, rcl = rcl_ok, others = NA_real_,
+                                    filename = f_ok, overwrite = TRUE, datatype = "INT1U")
+          r_ges  <- terra::mask(r_kandidaat, r_ok,
+                                filename = tempfile(fileext = ".tif"), overwrite = TRUE, datatype = "FLT4S")
+          rm(r_ok, rcl_ok); unlink(f_ok)
+        }
+        if (!is.null(attr(cl_geb, "tmp_file"))) unlink(attr(cl_geb, "tmp_file"))
+        rm(cl_geb, dt_cs); gc(verbose = FALSE)
+      }
+      rm(r_kandidaat, r_r1, r_V); gc(verbose = FALSE)
+      cat("W4: r_ges klaar\n"); flush.console()
+      
+      # 5. Afbakening (RAM-veilig zonder extra clump op heel Vlaanderen!)
+      r_afb <- r_ges
+      if (!is_leeg(r_ges)) {
+        # Voeg aangrenzend open water binnen dist_riet_m (50 m) van geschikt gebied toe
+        m_ges50    <- buf_bin(r_ges, dist_riet_m)
+        f_wr       <- tempfile(fileext = ".tif")
+        r_wat_rand <- terra::ifel(!is.na(r_wat) & r_wat > 0 & !is.na(m_ges50), 0.5, NA_real_,
+                                  filename = f_wr, overwrite = TRUE, datatype = "FLT4S")
+        rm(m_ges50); gc(verbose = FALSE)
+        
+        r_afb <- voeg_toe_geclamped(r_afb, r_wat_rand)
+        rm(r_wat_rand); unlink(f_wr); gc(verbose = FALSE)
+        
+        # Tussenruimtes dichten (uit Excel: Sluit_Buffer_m)
+        r_afb <- sluit_habitat_vlakken(r_afb, sluit_buf_m, master_grid, buffer_waarde = 0.5)
+        
+        # Gaten opvullen via vector (uit Excel: Max_Gat_ha, bv. 1.0 ha)
+        max_gat_ha <- suppressWarnings(as.numeric(get_param(rij_riet, "Max_Gat_ha", 1.0)))
+        if (!is.na(max_gat_ha) && max_gat_ha > 0) {
+          r_afb <- vul_gaten_vector_snel(r_afb, max_gat_ha = max_gat_ha, master_grid = master_grid, buffer_waarde = 0.5)
+        }
+      }
+      
+      cat("W5: afbakening klaar\n"); flush.console()
+      # Sla zowel 'geschikt' als 'afbakening' op als herkenbare deellagen
+      verwerkte_sporen[["riet_aan_water"]] <- r_ges
+      verwerkte_sporen[["afbakening"]]     <- r_afb
+      
+      message(sprintf("       📊 Woudaap v7a (raster): geschikt = %.2f ha | afbakening (grote plassen max. %dm) = %.2f ha",
+                      calc_ha_exact(r_ges), as.integer(dist_riet_m), calc_ha_exact(r_afb)))
+      rm(r_riet, r_sz, r_wat, r_r3, r_ges, r_afb); gc()
+      next
+    }
     
     # --- A2. Sommatieve fusie van deeltypes binnen hetzelfde spoor ---
     zelfde_spoor_types <- params_gesorteerd %>% 
@@ -3152,14 +3438,35 @@ bouw_biotoop_universeel <- function(soort_naam,
   
   message(sprintf("    ✅ [OK] Definitief berekend leefgebied voor %s: %.2f ha", soort_naam, calc_ha_exact(final_opp)))
   
-  res_uitvoer <- list(final_opp = final_opp, cl_opp = cl_opp)
+  max_gat_waarden <- if ("Max_Gat_ha" %in% colnames(params_soort)) suppressWarnings(as.numeric(params_soort$Max_Gat_ha)) else NA_real_
+  max_gat_soort   <- if (any(!is.na(max_gat_waarden))) max(max_gat_waarden, na.rm = TRUE) else NA_real_
+  if (!is.na(max_gat_soort) && max_gat_soort > 0 && !is_leeg(final_opp) &&
+      !(bestandsnaam %in% c("woudaap", "ixobrychusminutus"))) {
+    message(sprintf("    🕳️ Gaten opvullen (< %.2f ha) via snelle vector-methode...", max_gat_soort))
+    final_opp <- vul_gaten_vector_snel(final_opp, max_gat_ha = max_gat_soort, master_grid = master_grid, buffer_waarde = 0.5)
+  }
+  
+  message(sprintf("    ✅ [OK] Definitief berekend leefgebied voor %s: %.2f ha", soort_naam, calc_ha_exact(final_opp)))
+  
+  # Alle berekeningen zijn tot hier met exacte fracties uitgevoerd.
+  # Voor export zetten we alles om naar een strikt binair 1/NA raster (INT1U).
+  naar_binair <- function(r) {
+    if (is.null(r) || is_leeg(r)) return(master_grid * NA_integer_)
+    terra::ifel(!is.na(r) & r > 0, 1L, NA_integer_)
+  }
+  
+  res_uitvoer <- list(
+    final_opp = naar_binair(final_opp),
+    cl_opp    = cl_opp
+  )
+  
   for (nm in types_te_fuseren) {
-    res_uitvoer[[nm]] <- terra::mask(verwerkte_sporen[[nm]], final_opp)
+    res_uitvoer[[nm]] <- naar_binair(terra::mask(verwerkte_sporen[[nm]], final_opp))
   }
   
   extra_deellagen <- intersect(c("bwk_bosrand", "hooggroen_kle", "bwk_alluviaal_bos", "groenkaart_ooibos"), names(verwerkte_sporen))
   for (ed in extra_deellagen) {
-    res_uitvoer[[ed]] <- terra::mask(verwerkte_sporen[[ed]], final_opp)
+    res_uitvoer[[ed]] <- naar_binair(terra::mask(verwerkte_sporen[[ed]], final_opp))
   }
   
   if ("bwk_strikt" %in% names(verwerkte_sporen) && "bwk_inclusief" %in% names(verwerkte_sporen)) {

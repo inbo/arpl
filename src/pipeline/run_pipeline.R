@@ -10,7 +10,7 @@ dir.create(dir_terra_tmp, showWarnings = FALSE, recursive = TRUE)
 
 terra::terraOptions(
   tempdir = dir_terra_tmp,
-  memfrac = 0.7,
+  memfrac = 0.5,
   todisk  = TRUE,
   verbose = FALSE
 )
@@ -19,7 +19,7 @@ terra::terraOptions(
 # 1. Modules inladen
 # ------------------------------------------------------------------------------
 
-source(here::here("src", "pipeline", "00_global_setup.R"))
+source(here::here("src", "Functies", "00_global_setup.R"))
 
 # ==============================================================================
 # SUBSET TEST SCHAKELAAR VOOR SNELLE RUNS (SHAPEFILE, EXTENT OF XY-COÖRDINAAT)
@@ -79,18 +79,26 @@ prepareer_test_grid <- function(master_grid_full, studiegebied_input, buffer_m =
 # ==============================================================================
 # Kies één van de onderstaande opties voor TEST_GEBIED:
 #   - NULL                                                  -> Heel Vlaanderen
-#   - here::here("data", "input", "Turnhouts_Vennegebied.shp") -> Shapefile
+#   - here::here("data", "input", "Testgebieden", "De_Maten.shp") -> Shapefile
 #   - c(3.25, 51.33)                                        -> XY in GPS (lon, lat) bv. Oostkust / Zwin
 #   - c(72000, 226000)                                      -> XY in Lambert 72 (EPSG:31370)
 #TEST_GEBIED <- NULL
 
-TEST_BUFFER_M    <- 0    # Ruime buffer van 5 km rond elk gebied (geen randeffecten), 0 voor vlaanderen uiteraard
-FORCE_OVERWRITE  <- FALSE
+<<<<<<< Updated upstream:src/Functies/run_pipeline.R
+TEST_BUFFER_M    <- 0    # Ruime buffer van 5 km rond elk gebied (geen randeffecten)
+FORCE_OVERWRITE  <- FALSE     # TRUE bij eerste testrun zodat nieuwe codes/filters actief zijn
+TEST_GEBIED <- NULL # Lambert 72 centrum (De Wijers / Vallei van de Abeek)
+=======
+TEST_BUFFER_M    <- 0   # Ruime buffer van 5 km rond elk gebied (geen randeffecten), 0 voor vlaanderen uiteraard
+FORCE_OVERWRITE  <- F
 # TRUE bij eerste testrun zodat nieuwe codes/filters actief zijn (ook als de codes zijn aangepast)
-TEST_GEBIED <- NULL # NULL voor heel Vlaanderen
+TEST_GEBIED <- NULL  # NULL voor heel Vlaanderen
 
-soorten_selectie <- c("noordsewitsnuitlibel")
+soorten_selectie <- c("woudaap")
+>>>>>>> Stashed changes:src/pipeline/run_pipeline.R
 
+soorten_selectie <- c(
+"schavertje", "europeseotter", "europesebever", "europesehamster", "kolgans_wv", "grauwegans_wv", "toendrarietgans_wv", "kleinerietgans", "grauwekiekendief")
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
