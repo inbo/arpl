@@ -58,13 +58,23 @@ verwerk_soort <- function(soort_naam,
   )
   
   # 4. Centrale export naar disk (1 / NA binaire kaarten)
-  scenario_map <- if (!is.null(paths$scenario_naam) && paths$scenario_naam != "") paths$scenario_naam else NULL
-  base_dir     <- if (!is.null(scenario_map)) file.path(paths$dir_output, scenario_map) else paths$dir_output
+  is_vlaanderen <- is.null(paths$gebied_naam) || tolower(trimws(paths$gebied_naam)) == "vlaanderen"
+  scenario_map  <- if (!is.null(paths$scenario_naam) && paths$scenario_naam != "") paths$scenario_naam else NULL
+  base_dir      <- if (!is.null(scenario_map)) file.path(paths$dir_output, scenario_map) else paths$dir_output
   
-  dir_id   <- file.path(base_dir, "00_ID_Rasters")
-  dir_leef <- file.path(base_dir, "01_Potentieel_Leefgebied")
+  if (is_vlaanderen) {
+    dir_id    <- file.path(base_dir, "00_ID_Rasters")
+    dir_leef  <- file.path(base_dir, "01_Potentieel_Leefgebied")
+    pot_pref  <- "Potentieel_Leefgebied_"
+  } else {
+    dir_id    <- file.path(base_dir, "00_id_rasters")
+    dir_leef  <- file.path(base_dir, "01_pot_leef")
+    dir_arpl  <- file.path(base_dir, "02_arpl")
+    pot_pref  <- "Habitat_Werkelijke_Oppervlaktes_"
+    dir.create(dir_arpl, showWarnings = FALSE, recursive = TRUE)
+  }
+  
   dir_deel <- file.path(dir_leef, "Deellagen")
-  
   dir.create(dir_id,   showWarnings = FALSE, recursive = TRUE)
   dir.create(dir_leef, showWarnings = FALSE, recursive = TRUE)
   dir.create(dir_deel, showWarnings = FALSE, recursive = TRUE)
@@ -85,7 +95,7 @@ verwerk_soort <- function(soort_naam,
   
   # 4B. Totaal Potentieel Leefgebied (1 / NA)
   if (!is_leeg(res$final_opp)) {
-    f_out_tot <- file.path(dir_leef, paste0("Potentieel_Leefgebied_", bestandsnaam, ".tif"))
+    f_out_tot <- file.path(dir_leef, paste0(pot_pref, bestandsnaam, ".tif"))
     r_tot_bin <- terra::ifel(!is.na(res$final_opp) & res$final_opp > 0, 1L, NA_integer_)
     terra::writeRaster(
       r_tot_bin,
@@ -97,6 +107,7 @@ verwerk_soort <- function(soort_naam,
     )
     rm(r_tot_bin)
     message(sprintf("    💾 [EXPORT] Totaal leefgebied bewaard (1/NA): %s", basename(f_out_tot)))
+  }
   }
   
   # 4C. Deellagen (gegroepeerd op basis-Type, zodat Spoor B + D samensmelten tot 1 waterbiotoop)
