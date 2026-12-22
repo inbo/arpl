@@ -1,6 +1,6 @@
 ================================================================================
 ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: GAFFELLIBEL
-Soort: Ophiogomphus cecilia (beek- en rivierlibel / zuurstofrijke, stromende waterlopen)
+Soort: Ophiogomphus cecilia (beek- en rivierlibel / zuurstofrijke middenlopen in bos- & weidevalleien)
 Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
@@ -8,42 +8,66 @@ Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 --------------------------------------------------------------------------------
 De Gaffellibel is een strikte stroomminnende libel (Habitatrichtlijn Bijlage II 
 en IV) die in Vlaanderen gebonden is aan heldere, zuurstofrijke, ongestoorde en 
-dynamische laaglandbeken en -rivieren met een mozaïek van zand- en grindbanken, 
-ondiepe stroomversnellingen, diepere poelen en ondergedoken waterplantenvegetaties 
-(zoals vlottende waterranonkel en sterrenkroos). De larven leven meerdere jaren 
-ingegraven in de zuurstofrijke zandbodem.
+dynamische middenlopen van laaglandbeken en kleine rivieren met een zand- en 
+grindbodem, ondiepe stroomversnellingen en ondergedoken waterplantenvegetaties 
+(Ranunculion fluitantis). De larven leven 2 tot 4 jaar ingegraven in de 
+zuurstofrijke zandbodem, terwijl de adulten rijpen en jagen in een kleinschalig, 
+structuurrijk valleilandschap met een afwisseling van bosranden en begraasde 
+valleiweilanden (inclusief drinkplaatsen langs de oever).
 
-A. Voortplantingshabitat BWK ('voortplanting_bwk'):
-   - Natura 2000-habitattype: 3260% (submontane en laaglandrivieren met 
+A. Voortplantingsbiotoop - Spoor A ('voortplanting_bwk' + Huetzon & Zandbodem):
+   - Natura 2000-habitattype BWK: 3260% (submontane en laaglandrivieren met 
      vegetaties behorend tot het Ranunculion fluitantis en het 
      Callitricho-Batrachion).
-   - Werkelijke oppervlakte: Per 10x10m rastercel worden de BWK-fracties 
-     (BWK_FRAC) van de geschikte code opgeteld (geclampt op max. 1,0).
+   - Huetzon middenlopen (vlaanderen_huetzon_10m.tif): Bg, BgK, Rk
+     (Middenlopen van laaglandbeken en kleine rivieren; bronbeken en brakke 
+     getijdenrivieren blijven buiten beschouwing).
+   - Zandbodemcontext (Sectie C2e via soilmap_simple.gpkg):
+     * De beek- en riviertrajecten worden beperkt tot binnen <= 50 m van 
+       zandige en licht zandlemige bodems ('Z', 'S', 'P', 'X', 'OB', 'OE').
+     * Ecologische functie: Waarborgt de aanwezigheid van zand- en grindbanken 
+       in de waterbodem, essentieel voor de ingravende larven.
+   - Waterkwaliteit (VMM-koppeling in Sectie C2e):
+     * Indien een VMM-waterkwaliteitsraster ('vlaanderen_vmm_waterkwaliteit_10m.tif', 
+       beoordeling >= goed) aanwezig is, wordt het voortplantingswater hiermee 
+       gemaskeerd om vervuilde/zuurstofarme trajecten uit te sluiten.
+   - Werkelijke oppervlakte: Per 10x10m rastercel worden de geschikte fracties 
+     opgeteld (geclampt op max. 1,0).
+
+B. Omgevend valleimozaïek (bos + wei) - Spoor B ('landbiotoop_bwk'):
+   - BWK beekbegeleidend bos & structuurrijke valleiweilanden:
+     91E0%, sf%, rbbsf%, vm%, vn%, qb%, qs%, qa%, hc%, rbbhc%, 6410%, hj%, 
+     hu%, 6510%, hp+%
+   - Mozaïektoets bos & weiland (Sectie C2e via Groenkaart_2021.tif):
+     * Binnen elk landcluster (>= 5,0 ha op 50 m) moet zowel minstens 20% 
+       opgaand bos (Groenkaart klasse 1 >= 20%) als minstens 20% grasland/weide 
+       (Groenkaart klasse 2 & 3 >= 20%) aanwezig zijn.
+     * Ecologische functie: Vertaalt de typische structuurrijke middenloopvallei 
+       waar beschaduwende bosranden (rijping/rust) en open valleiweilanden 
+       (zonnige jachtzones en drinkplaatsen langs de oever) elkaar afwisselen.
 
 
-2. RUIMTELIJKE FILTERING & BOVENLOKALE OPENHEID
+2. WEDERZIJDSE RUIMTELIJKE KOPPELING WATER-LAND (100 M)
 --------------------------------------------------------------------------------
-- Telgebieden- en landhabitatfilter:
-    * Voor deze beek- en rivierlibel wordt het volledige potentiële 
-      voortplantingsbiotoop in Vlaanderen gekarteerd zonder aparte landbuffer- 
-      of verstoringsexclusie; de geschiktheid wordt strikt bepaald door de 
-      aanwezigheid van het specifieke stromend-waterhabitattype 3260%.
+- Wederzijdse koppeling na clustering (Gebruik_Wederzijds = TRUE, 100 m):
+    * Waterbiotoop (Spoor A): Enkel geschikte middenlooptrajecten (>= 0,04 ha, 
+      op zandbodem) die binnen <= 100 m van een volwaardig bos- en weidemozaïek 
+      (>= 5,0 ha) liggen, worden behouden.
+    * Landbiotoop (Spoor B): Enkel geschikte bos-/weideclusters (>= 5,0 ha) 
+      binnen <= 100 m van het voortplantingswater worden behouden.
+    * Ecologische functie: Beektrajecten in grootschalige monocultuurakkers 
+      of volledig gesloten naaldbossen zonder open valleiweilanden worden 
+      hiermee uitgesloten.
 
 
-3. LANDSCHAPSCLUSTERING (MINIMAAL 0,04 HA OP 20 M)
+3. LANDSCHAPSCLUSTERING (WATER >= 0,04 HA OP 20 M / LAND >= 5,0 HA OP 50 M)
 --------------------------------------------------------------------------------
-- Zoekstraal clustering (AfstandBiotopen_m): 20 m (fuzzy clustering via 10 m buffer)
-    * Opeenvolgende beek- of riviersecties van habitattype 3260% die door een 
-      smalle brug, stuw of ongekarteerde tussenstrook (< 20 m) onderbroken 
-      zijn, vormen één aaneengesloten voortplantingshabitat.
-- Oppervlaktedrempel (MinPatch_ha): >= 0,04 ha (400 m2 / 4 rastercellen)
-    * Clusters van geschikte beek- en riviertrajecten worden enkel behouden 
-      indien de som van de werkelijke habitatoppervlakte (BWK_FRAC) binnen het 
-      netwerk minstens 0,04 ha bedraagt.
-    * Ecologische functie: De larven van de Gaffellibel hebben een voldoende 
-      lang en aaneengesloten traject met natuurlijke stromingsvariatie nodig 
-      om zich gedurende hun meerjarige larvale ontwikkeling te handhaven zonder 
-      uit te spoelen.
+- Clustering voortplantingswater (Spoor A):
+    * Zoekstraal clustering (AfstandBiotopen_m): 20 m (fuzzy clustering via 10 m buffer)
+    * Oppervlaktedrempel (MinPatch_ha): >= 0,04 ha (400 m2) werkelijk habitat
+- Clustering omgevend bos-/weidemozaïek (Spoor B):
+    * Zoekstraal clustering (AfstandBiotopen_m): 50 m (fuzzy clustering via 25 m buffer)
+    * Oppervlaktedrempel (MinPatch_ha): >= 5,0 ha (50.000 m2) werkelijk habitat
 
 
 4. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
@@ -58,10 +82,11 @@ A. Voortplantingshabitat BWK ('voortplanting_bwk'):
 5. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Gaffellibel (Ophiogomphus cecilia) - libel
-Bronlaag habitat          : BWK voortplanting_bwk (3260%)
-Externe waterlagen        : Geen (enkel BWK-code 3260%)
-Negatieve filters         : Geen
-Minimale clusterdrempel   : >= 0,04 ha (400 m2) werkelijk habitat
-Koppelafstand clustering  : 20 m tussen geschikte beek-/riviersecties
+Deellaag Spoor A (water)  : voortplanting_bwk (3260%) + Huetzon (Bg, BgK, Rk) <= 50 m zandbodem (Z/S/P/X)
+Deellaag Spoor B (vallei) : landbiotoop_bwk (>= 5,0 ha op 50 m; mozaïek >= 20% bos & >= 20% wei)
+Koppelingsvoorwaarde      : Wederzijdse nabijheid binnen <= 100 m (Gebruik_Wederzijds = TRUE)
+Minimale clusterdrempel   : Water >= 0,04 ha (400 m2) / Valleimozaïek >= 5,0 ha
+Koppelafstand clustering  : 20 m (water) / 50 m (valleimozaïek)
+Waterkwaliteitsfilter     : Voorbereid op VMM-waterkwaliteitsmasker (>= goed) in Sectie C2e
 Dispersieradius (ARPL)    : 5 km (5.000 m)
 ================================================================================

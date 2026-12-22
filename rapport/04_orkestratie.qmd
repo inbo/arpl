@@ -1,0 +1,37 @@
+# Orkestratie en Modulaire Hulpfuncties
+
+## Uitvoeringsketen (`run_pipeline.R` $\rightarrow$ `verwerk_soort.R`)
+
+De verwerking van één of meerdere soorten verloopt via een strikte hiërarchie van aanroepen:
+
+1.  **Initialisatie (`run_pipeline.R` & `00_global_setup.R`):** Stelt een toegewijde tijdelijke werkmap in (`data/cache/terra_tmp`) met schijf-offloading (`todisk = TRUE`, `memfrac = 0.7–0.8`) en laadt alle 21 modulaire `.R`-bestanden uit `src/Functies/`. Bepaalt via `TEST_GEBIED` of heel Vlaanderen (`NULL`) dan wel een ruimtelijke uitsnede (`prepareer_test_grid()`) wordt berekend.
+2.  **Batch-loop & Foutafhandeling (`run_pipeline.R`):** Itereert over `soorten_selectie` binnen een `tryCatch()`-blok en schoont geheugenobjecten (`gc()`) en wees-tempbestanden (`terra::tmpFiles()`) veilig op.
+3.  **Soort-coördinatie & Export (`verwerk_soort.R`):** Filtert de parametersporen van de soort, roept `bouw_biotoop_universeel()` aan en schrijft LZW-gecomprimeerde rasters weg:
+    - `00_ID_Rasters/ID_Netwerken_<soort>.tif` (`INT4U`)
+    - `01_Potentieel_Leefgebied/Potentieel_Leefgebied_<soort>.tif` (`INT1U`, binair `1 / NA`)
+    - `01_Potentieel_Leefgebied/Deellagen/<soort>_<Type>.tif` (`INT1U`, binaire deelbiotopen per basis-habitattype)
+
+## Overzicht van de Modulaire Hulpfuncties (`src/Functies/`)
+
+| Categorie | Bestandsnaam | Functie en technische werking |
+|:-----------------------|:-----------------------|:-----------------------|
+| **Data-extractie & Basisrasters** | `extract_bwk_laag.R` | Leest soortspecifieke BWK-codes (incl. wildcards `%`) en aggregeert oppervlaktefracties ($0\text{--}1$) per $10\text{ m}$-pixel vanuit Parquet. |
+|  | `vul_raster_vanuit_parquet.R` | Directe toewijzing van specifieke BWK-codes (bv. akker-exclusie `"b"`, zee, `"1110"`, beukenbos) naar het mastergrid. |
+|  | `haal_categorisch_masker.R` | Zet categorische $10\text{ m}$-rasters (drainage, profiel, overstroming, Huet, LGP) om in binaire `1 / NA` maskers met caching. |
+|  | `haal_stilstaande_watervlakken.R` | Filtert watervlakken op minimale breedte (morfologische opening) en minimale oppervlakte. |
+| **Spatial Clustering & Morfologie** | `cluster_filter_universeel.R` | Overbrugt gaten (`afstand_m`), labelt componenten via `GRASS r.clump` en filtert op werkelijke habitatoppervlakte ($\sum \text{fractie} \times 0,01\text{ ha}$). |
+|  | `clump_fast.R` | Snelle connected-component labeling (4- of 8-connectiviteit) met temp-bestandsbeheer. |
+|  | `morfologische_opening.R` | Erodeert en dilateert een habitatlaag (`diameter_m`) om te smalle lijnvormige linten te verwijderen. |
+|  | `sluit_habitat_vlakken.R` | Dicht kleine onderbrekingen binnen habitatcomplexen (`sluit_m`, standaard bufferwaarde $0,5$) zonder uitsluitingszones te overschrijven. |
+| **Nabijheid & Koppeling** | `maak_nabijheidsmasker.R` | Genereert Euclidische afstandsmaskers (`dist_m`) via GDAL-proximity. |
+|  | `wederzijdse_koppeling.R` | Tweezijdige bereikbaarheidstoets tussen laag A (`dist_a_m`) en laag B (`dist_b_m`). |
+| **Omgevings- & Regiomaskers** | `maak_bebouwingsmasker.R` | Detecteert bebouwingskernen ($\ge \text{min\_opp\_ha}$) en legt er een verstoringsbuffer (`buf_m`) rond. |
+|  | `maak_kustregio_masker.R` | Bakent de kustzone af op basis van ecoregio 1–2 en buffer tot mariene BWK-eenheden. |
+|  | `maak_oudbos_continuiteit_masker.R` | Selecteert gebieden binnen `buf_m` van historisch continu bos (`vlaanderen_bosleeftijd_10m.tif`). |
+|  | `maak_waterloop_nabijheidsmasker.R` | Combineert Huet-waterlopen, VHA en GRB-water tot één hydrografisch buffer-masker. |
+| **GDAL & Hulpfuncties** | `hulpfuncties.R` | `hulp_align_gdal()` (uitlijning op mastergrid) en `hulp_proximity_gdal()` (afstandsrasters). |
+|  | `voeg_toe_geclamped.R` | Telt fractionele rasters op en begrenst op $[0,0 ; 1,0]$. |
+|  | `calc_ha_exact.R` | Berekent exacte oppervlakte in hectare ($\sum \text{fractie} \times 0,01$). |
+|  | `raster_helpers.R` | Veilige hulpfuncties `is_leeg()`, `get_param()` en `get_path()`. |
+
+

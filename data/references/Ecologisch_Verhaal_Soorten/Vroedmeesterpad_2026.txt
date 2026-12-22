@@ -28,9 +28,9 @@ A. Waterbiotoop ('waterbiotoop_bwk' + Watervlakken - Spoor A):
        * Ecologische functie: Grote plassen herbergen vispopulaties die de grote 
          en opvallende vroedmeesterpadlarven prederen. De soort prefereert kleinere, 
          visarme tot visvrije, zonnige wateren.
-   - Clustering: Geclusterd met overbruggingsafstand 10 m (MinPatch_ha = 0,01 ha).
+   - Clustering: Geclusterd met overbruggingsafstand 20 m (MinPatch_ha = 0,01 ha).
 
-B. Landbiotoop ('landbiotoop_bwk' - Spoor B):
+B. Landbiotoop ('landbiotoop_bwk' - Spoor B) & Reliëf-/Structuurfilter:
    - BWK-selectie:
        ha%, 2330%, 6230_ha%, 6410%, hk%, 6210%, 6230%, hn%, hp%, hp+%, 
        hpr%, hu%, 6120%, 6510%, kb%, kc%, kh%, khw%, kj%, kp%, kr%, kt%, 
@@ -39,46 +39,81 @@ B. Landbiotoop ('landbiotoop_bwk' - Spoor B):
        spoorwegterreinen, steenachtige biotopen, ruderale terreinen 'ur%' en 
        droge heide-/struweelranden)
    - Noot habitatstatus: 'hg' (en varianten) blijft consequent uitgesloten als habitat.
+   - Reliëf- en structuurfilter op algemeen grasland & bebouwing (Sectie C2c):
+       * Algemene graslanden ('hpr', 'hu', '6510', 'sg') en bebouwing/erven ('ur') 
+         worden beperkt tot binnen <= 50 m van aaneengesloten hellingen > 4° 
+         (>= 0,15 ha op 20 m, DTM Vlaanderen II) of stenige/holle structuren 
+         ('kc', 'kt', 'kw', 'kr', 'kh', 'khw', 'kj', 'kp', 'sz').
+       * Ecologische functie: Voorkomt dat vlakke cultuurgraslanden en dorpskernen 
+         zonder reliëf of schuilmogelijkheden als landhabitat meedoen.
+   - Abiotische filters: Geen restrictieve bodemprofiel-filter (Profiel_Codes = NA), 
+     zodat bebouwde erven ('ur'), oude groeven ('kc') en taluds ('kt') zonder 
+     gekarteerd bodemprofiel integraal behouden blijven.
+
+C. Geografische ecoregio-afbakening (Ecoregio = 4, 25, 27, 32, 33, 34, 35):
+   - Geselecteerde ecodistricten:
+       * 03.1 (ID 4)  : Pleistoceen riviervalleiendistrict (o.a. Dijlevallei / Bertem)
+       * 08.2 (ID 25) : Zuid-Vlaams lemig heuveldistrict (Vlaamse Ardennen)
+       * 09.1 (ID 27) : Brabants lemig heuveldistrict (Zoniënwoud / Druivenstreek)
+       * 10.1 (ID 32) : Golvend Haspengouws leemdistrict
+       * 10.2 (ID 33) : Haspengouws leemplateaudistrict
+       * 10.3 (ID 34) : Lemig Maasterrassendistrict
+       * 11.1 (ID 35) : Voerens krijtdistrict
+   - Ecologische functie: De Vroedmeesterpad is een typische soort van het 
+     heuvelland en de leem- en krijtregio's in Zuid-Vlaanderen en komt niet 
+     voor in de vlakke polders en de Kempen.
 
 
-2. LANDBIOTOOP FILTERING OP EILANDGROOTTE (>= 5 HA)
+2. LANDBIOTOOP FILTERING OP EILANDGROOTTE (>= 2 HA)
 --------------------------------------------------------------------------------
-- Minimale eilandoppervlakte landbiotoop (MinPatch_ha = 5 ha op 10 m):
+- Minimale eilandoppervlakte landbiotoop (MinPatch_ha = 2,0 ha op 10 m):
     * Samengestelde landclusters worden gevormd met een overbruggingsafstand 
-      van 10 m (afstand_m = 10 m).
-    * Drempelwaarde: >= 5 ha (50.000 m2) werkelijke habitatoppervlakte per landeiland.
-    * Ecologische functie: Een aaneengesloten terrestrische matrix van minstens 
-      5 ha met voldoende rotsspleten, grind, losse aarde en stenige structuren 
-      is noodzakelijk voor dagholen, foerageeractiviteit en vorstvrije overwintering.
+      van 20 m (AfstandBiotopen_m = 20 m).
+    * Drempelwaarde: >= 2,0 ha (20.000 m2) werkelijke habitatoppervlakte per landeiland.
+    * Ecologische functie: De Vroedmeesterpad heeft kleinschaligere ruimtelijke 
+      aanspraken dan de Knoflookpad en kan gedijen in compacte mozaïeken van 
+      groeven, kerkhofmuren, holle wegen en erven van minstens 2 ha.
 
 
-3. RUIMTELIJKE KOPPELING WATER EN LAND (CLUSTERSELECTIE BINNEN 10 M)
+3. RUIMTELIJKE KOPPELING WATER EN LAND & COMPLEX-HELLINGSEIS (STAP 3 & 4b)
 --------------------------------------------------------------------------------
-- Wederzijdse clusterselectie (Grens_Afstand_m = 10 m, cluster_select):
-    * Volledige goedgekeurde landclusters (>= 5 ha) blijven in hun geheel 
-      behouden zodra zij binnen <= 10 m van een geschikt voortplantingswater liggen.
-    * Geschikte waterclusters blijven behouden zodra zij binnen <= 10 m van een 
-      goedgekeurd landcluster (>= 5 ha) liggen.
-    * Ecologische functie: De eierdragende mannetjes leggen te voet slechts korte 
-      afstanden af tussen hun schuilholen en het water. Door volledige clusters 
-      binnen <= 10 m wederzijds te selecteren, blijft het gehele stenige dag- en 
-      winterhabitat rondom de poel integraal onderdeel van het leefgebied.
+A. Wederzijdse nabijheidstoets (Grens_Afstand_m = 500 m, Grens_Moment = na_clustering):
+   - Goedgekeurd landbiotoop (>= 2,0 ha) wordt begrensd tot binnen <= 500 m 
+     van geschikt voortplantingswater.
+   - Geschikt voortplantingswater wordt begrensd tot binnen <= 500 m van 
+     goedgekeurd landbiotoop (>= 2,0 ha).
+   - Ecologische functie: Eierdragende mannetjes en overwinterende dieren 
+     verplaatsen zich in het heuvelland regelmatig 300 tot 500 m tussen droge, 
+     zonbeschenen steenhopen/muren en de voortplantingspoel.
+
+B. Samengestelde complex-eis incl. minimale hellingoppervlakte (Stap 4b):
+   - Samengesteld complex (water + land) >= 5,0 ha (opp_ha >= 5,0 ha) en 
+     minimaal >= 1,0 ha landhabitat (land_ha >= 1,0 ha).
+   - Minimale hellingoppervlakte > 4° binnen het cluster: hel_ha >= 5,0 ha 
+     (gewogen habitatoppervlakte op hellingen > 4° binnen het complexcluster).
+   - Ecologische functie: Vlakke of zwak golvende poel-graslandcomplexen zonder 
+     substantieel reliëf (mediaan 5,89 ha bij onbezette clusters t.o.v. 77,99 ha 
+     bij bezette kernclusters) worden hiermee effectief uitgefilterd.
 
 
 4. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
 --------------------------------------------------------------------------------
-- Dispersiecapaciteit (buffer_m / ARPL): 500 m
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 500 m
     * Toepassing: Vormt de functionele aggregatiestraal in de netwerk- en ARPL-stap.
     * Ecologische functie: Vroedmeesterpadden zijn honkvast en verplaatsen zich 
       doorgaans binnen enkele honderden meters van hun voortplantingspoel langs 
       stenige bermen, spoorwegbermen en muurtjes.
 
 
-5. BEKNOPT PARAMETEROVERZICHT
+5. BEKNOPT PARAMETEROVERZICHT & VALIDATIE (VLAANDEREN)
 --------------------------------------------------------------------------------
 Doelpopulatie             : Vroedmeesterpad (Alytes obstetricans)
-Waterbiotoop              : BWK-poelen + kleine watervlakken <= 4.000 m2 (10 m cluster)
-Landbiotoop drempel       : >= 5 ha werkelijk habitat (afstand_m = 10 m)
-Koppeling water-land      : Volledige clusterselectie binnen <= 10 m afstand
+Ecoregio                  : 4, 25, 27, 32, 33, 34, 35 (7 zuidelijke ecodistricten)
+Waterbiotoop              : BWK-poelen + kleine watervlakken <= 4.000 m2 (20 m cluster, >= 0,01 ha)
+Landbiotoop drempel       : >= 2,0 ha werkelijk habitat (20 m cluster; hpr/hu/6510/sg/ur <= 50 m van helling > 4° of stenig)
+Koppeling water-land      : Wederzijdse nabijheidsbegrenzing binnen <= 500 m (na_clustering)
+Complex- en hellingeis    : Complex >= 5,0 ha, land >= 1,0 ha én hel_ha (> 4°) >= 5,0 ha
 Dispersieradius (ARPL)    : 500 m
+Eindoppervlakte Vlaanderen: 50.943,6 ha (-14,6% t.o.v. 59.620,1 ha zonder hel_ha-filter)
+Validatie (n=2544 punten) : 85,3% puntdekking (2.171 / 2.544 waarnemingen binnen 100 m)
 ================================================================================

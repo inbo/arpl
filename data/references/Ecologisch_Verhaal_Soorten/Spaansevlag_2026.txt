@@ -1,6 +1,6 @@
 ================================================================================
 ECOLOGISCHE SAMENVATTING & MODELPARAMETERS: SPAANSE VLAG
-Soort: Euplagia quadripunctaria (dagactieve nachtvlinder / bosranden & ruigten)
+Soort: Euplagia quadripunctaria (dagactieve nachtvlinder / zuidgeëxposeerde bosranden)
 Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
 ================================================================================
 
@@ -30,7 +30,7 @@ A. Voortplantings- en Nectarbiotoop ('voortplanting_bwk'):
 B. Houtige Opstanden en Bosbiotoop ('bos_bwk'):
    - BWK-selectie:
        fs%, 9120%, lhb%, n, n+, n-, pa%, pmb%, ppmb%, rbbppm%, qa%, 9130%, 
-       9160%, qb%, 9120%, 9190%, qs%, va%, vm%, 91E0%
+       9160%, qb%, 9190%, qs%, va%, vm%, 91E0%
        (Zomereiken- en wintereikenbossen, beukenbossen, alluviale elzenbossen, 
        inheemse houtkanten en struweelcomplexen)
 
@@ -41,64 +41,72 @@ Zowel het open kruiden-/voortplantingsbiotoop als het bosbiotoop moeten lokaal
 voldoende omvang hebben:
 
 1. Voortplantingshabitat (rupsen & nectar):
-   - Zoekstraal clustering (dist_m): 50 m
-   - Minimale oppervlaktedrempel: >= 1 ha (10.000 m2) werkelijk habitatoppervlak 
-     (spaansevlag_voortplanting2_opp).
+   - Zoekstraal clustering (AfstandBiotopen_m): 50 m
+   - Minimale oppervlaktedrempel (MinPatch_ha): >= 1,0 ha (10.000 m2) werkelijk 
+     habitatoppervlak.
 2. Boshabitat (microklimaat, beschutting & roestplaatsen):
-   - Zoekstraal clustering (dist_m): 50 m
-   - Minimale oppervlaktedrempel: >= 1 ha (10.000 m2) werkelijk bos 
-     (spaansevlag_bos_opp).
+   - Zoekstraal clustering (AfstandBiotopen_m): 50 m
+   - Minimale oppervlaktedrempel (MinPatch_ha): >= 1,0 ha (10.000 m2) werkelijk bos.
 - Ecologische functie: Sluit sterk versnipperde bermstrookjes of losse bomen 
   zonder microklimatologische buffering uit. Een duurzame populatie vereist een 
   stevige functionele kern van zowel bos als bloemrijk open land.
 
 
-3. STAP 3 & 4: CONTACTZONES (10 M) & AANEENGESLOTEN BOSRANDLENGTE (>= 0.25 HA)
+3. STAP 3 & 4: ZUIDGEËXPOSEERDE CONTACTZONES (10 M) & BOSRANDLENGTE (>= 1,0 HA)
 --------------------------------------------------------------------------------
-De Spaanse vlag leeft strikt op het grensvlak tussen het bos en het open terrein:
+De Spaanse vlag leeft strikt op warme, zonbeschenen grensvlakken tussen bos en 
+open terrein:
 
-1. Scherpe contactzone-identificatie (10 m afstand):
-   - Voortplantingsbiotoop binnen <= 10 m van goedgekeurd bos wordt geselecteerd 
-     (spaansevlag_bosrand_vpt_opp).
-   - Bosbiotoop binnen <= 10 m van goedgekeurd voortplantingshabitat wordt 
-     geselecteerd (spaansevlag_bosrand_bos_opp).
-   - Beide stroken worden additief samengevoegd (clamp max. 1.0) tot één scherpe 
-     ecotoonstrook (spaansevlag_bosrand1_opp).
-2. Filter op aaneengesloten lengte (>= 0.25 ha / 100 m):
-   - De contactzone wordt via 8-richtingen buurcellen gegroepeerd in patches 
-     (zonder extra bufferafstand).
-   - Filterregel: Het aaneengesloten contactzonecluster moet minstens 0.25 ha 
-     (2.500 m2) werkelijke oppervlakte omvatten.
-   - Ecologische functie: Een strook van 2.500 m2 op een breedte van circa 20 m 
-     vertegenwoordigt minstens 100 tot 150 meter aaneengesloten, ononderbroken 
-     bosrand. Korte, geïsoleerde inkepingen in het bos bieden onvoldoende 
-     luwtecorridor en te weinig oppervlakte aan Koninginnenkruid.
+1. Richtingsgevoelige contactzone-identificatie (10 m / 1 cel, zuidexpositie):
+   - Conform de ecologie van de soort en het ANB2019-referentiemodel worden 
+     uitsluitend zuidgeëxposeerde bosranden geselecteerd (waarbij het goedgekeurde 
+     bosbiotoop direct ten noorden ligt en het open voortplantingsbiotoop direct 
+     ten zuiden):
+     * Voortplantingscellen direct ten zuiden (<= 10 m) van bos worden 
+       geselecteerd.
+     * Bosrandcellen direct ten noorden (<= 10 m) van voortplantingsbiotoop 
+       worden geselecteerd.
+   - Beide stroken worden additief samengevoegd (geclampt op max. 1.0) tot één 
+     scherpe, warme bosrand-ecotoonstrook ('bosrand_ecotoon').
+   - Ecologische functie: Koele noordranden en smalle, ongunstig georiënteerde 
+     houtkanten vallen hierdoor weg; enkel microklimatologisch warme, door de 
+     zon opgewarmde bosranden blijven behouden.
+2. Filter op aaneengesloten lengte/omvang (>= 1,0 ha):
+   - De zuidgeëxposeerde contactzone wordt geclusterd met een overbruggings-
+     afstand van 50 m.
+   - Filterregel (Kern_MinOpp_ha): Het aaneengesloten bosrandcluster moet 
+     minstens 1,0 ha (10.000 m2) werkelijke oppervlakte omvatten (opgetrokken 
+     van 0,25 ha naar 1,0 ha op basis van expertfeedback).
+   - Ecologische functie: Een strook van 10.000 m2 op een breedte van circa 20 m 
+     vertegenwoordigt een robuuste, langgerekte en ononderbroken bosrandzone 
+     (circa 400 tot 500 meter lengte). Korte, geïsoleerde inkepingen of kleine 
+     lineaire landschapselementen bieden onvoldoende luwtecorridor en te weinig 
+     oppervlakte aan Koninginnenkruid.
 
 
 4. STAP 5: FINAAL LEEFGEBIED VIA 100 M BOSRANDBUFFER
 --------------------------------------------------------------------------------
-Vanuit de gevalideerde bosrandstroken (>= 0.25 ha) wordt het functionele leefgebied 
-samengesteld:
+Vanuit de gevalideerde zuidgeëxposeerde bosrandstroken (>= 1,0 ha) wordt het 
+functionele leefgebied samengesteld:
 
-- 100 m Bosrandbuffer:
-    * Rond de goedgekeurde bosranden wordt een buffer van 100 m berekend 
-      (bosrand_buffer_100m_opp).
+- 100 m Bosrandbuffer (Grens_Afstand_m):
+    * Rond de goedgekeurde bosranden wordt een buffer van 100 m berekend.
 - Maskering en samenvoeging:
-    * Zowel het goedgekeurde voortplantingshabitat (stap 1) als de bosrand zelf 
-      worden afgebakend binnen deze 100 m buffercontour.
-    * Beide lagen worden additief opgeteld (clamp max. 1.0).
+    * Zowel het goedgekeurde voortplantingshabitat (stap 1) binnen deze 100 m 
+      buffercontour als de gevalideerde bosrand zelf ('bosrand_ecotoon') worden 
+      weerhouden en additief opgeteld (geclampt op max. 1.0). Het diepere, 
+      gesloten bos buiten de contactzone wordt niet meegerekend als leefgebied.
 - Analytische netwerken worden gevormd via 8-richtingen buurcellen op de 
-  gefilterde werkelijke oppervlakten (export naar '00_ID_Rasters' en 
-  '01_Werkelijke_Oppervlaktes').
+  gefilterde werkelijke oppervlakten.
 - Ecologische functie: Vlinders vliegen tijdens warme middaguren uit tot 
   ongeveer 100 m in het aanpalende bloemrijke grasland of de ruigte om te 
   nectaren, maar keren voor rust, paring en de nacht direct terug naar de luwe 
-  bosrand en boskruinen.
+  zuidgeëxposeerde bosrand.
 
 
 5. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
 --------------------------------------------------------------------------------
-- Dispersiecapaciteit (buffer_m / ARPL): Dynamisch via Excel (Dispersiecap_m)
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 1.000 m
     * Toepassing: ARPL / netwerkanalyses bovenlokaal niveau.
     * Ecologische functie: Hoewel adulten zeer mobiele vliegers zijn langs 
       valleisystemen en spoorwegcorridors, brengt de dispersiecapaciteit de 
@@ -112,9 +120,9 @@ samengesteld:
 Doelpopulatie             : Spaanse vlag (Euplagia quadripunctaria)
 Voortplantingsbiotoop     : Bloemrijke ruigten, zomen, mantels & schraalgraslanden
 Bosbiotoop                : Eiken-, beuken- en alluviale loofbossen & struwelen
-Kerndrempels basislagen   : Zowel bos als ruigte >= 1 ha (clustering: 50 m)
-Contactzone detectie      : Wederzijdse interactie binnen <= 10 m
-Bosrandlengte-eis         : Aaneengesloten ecotoon >= 0.25 ha (minimaal 100 m lengte)
-Functionele actieradius   : Binnen <= 100 m van de goedgekeurde bosrand
-Dispersieradius (ARPL)    : 1000 m
+Kerndrempels basislagen   : Zowel bos als ruigte >= 1,0 ha (clustering: 50 m)
+Contactzone detectie      : Strikt zuidgeëxposeerd (bos ten N, open terrein ten Z, <= 10 m)
+Bosrandlengte-eis         : Aaneengesloten zuid-ecotoon >= 1,0 ha (clustering: 50 m)
+Functionele actieradius   : Voortplanting binnen <= 100 m van bosrand + bosrand zelf
+Dispersieradius (ARPL)    : 1.000 m
 ================================================================================

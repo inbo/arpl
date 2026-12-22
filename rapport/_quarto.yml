@@ -1,0 +1,84 @@
+project:
+  type: book
+  preview:
+    port: 4201
+    browser: true
+  render:
+    - "*.md"
+    - "*.qmd"
+    - "!LICENSE.md"
+    - "!README.md"
+  output-dir: output
+
+lang: nl-BE
+
+flandersqmd:
+  lang: nl-BE
+  entity: INBO
+  level: 2 # 2 = INBO-entiteitshuisstijl (voor Nederlandstalige INBO-rapporten)
+  public_report: true
+  colophon: true
+  title: "Technisch Rapport Leefgebieden"
+  subtitle: "Methodiek, datastromen en R-modelarchitectuur (SWO Leefgebieden soorten)"
+  repo-url: https://github.com/inbo/arpl
+  author:
+    - name:
+        given: Bert
+        family: Van Hecke
+      email: bert.vanhecke@inbo.be
+      corresponding: true
+      orcid: 0000-0002-1764-430X # Vervang door jouw echte ORCID (verplicht bij INBO)
+      affiliation:
+        - Instituut voor Natuur- en Bosonderzoek (INBO)
+    - name:
+        given: Dirk
+        family: Maes
+      email: dirk.maes@inbo.be
+      orcid: 0000-0002-7947-3788 # Vervang door ORCID van Dirk Maes
+      affiliation:
+        - Instituut voor Natuur- en Bosonderzoek (INBO)
+  year: 2026
+  ordernr: "SWO-ANB-INBO-2026-026 (EV INBO: 26053)"
+  client:
+    - Agentschap voor Natuur en Bos (ANB)
+    - Havenlaan 88 bus 75, 1000 Brussel
+  clienturl: https://www.natuurenbos.be
+  cooperation:
+    - Natuurpunt
+    - Coxiestraat 11, 2800 Mechelen
+  cooperationurl: https://www.natuurpunt.be
+
+  # --- Pas invullen bij finale publicatie (tot dan verschijnt automatisch DRAFT): ---
+  # reportnr: XX
+  # depotnr: D/2026/3241/XXX
+  # doi: 10.21436/inbor.XXXXXXXX
+  # cover: media/cover.pdf
+  # coverphoto: media/cover.jpg
+  # coverdescription: "Beschrijving van de coverfoto (foto: Naam Fotograaf)"
+
+book:
+  repo-url: https://github.com/inbo/arpl
+  repo-actions: [issue] # Of zet op 'false' om het rechter zijbalk-linkje helemaal weg te laten
+  navbar:
+    right:
+      - icon: github
+        text: "R-broncode"
+        href: https://github.com/inbo/arpl
+  downloads: pdf
+  open-graph: true
+  body-footer: '{{< footer >}}'
+  chapters:
+    - index.qmd
+    - 01_inleiding.qmd
+    - 02_architectuur.qmd
+    - 03_brondata.qmd
+    - 04_orkestratie.qmd
+    - 05_rekenmotor.qmd
+    - 06_arpl.qmd
+    - 07_parametersturing.qmd
+    - 08_voorbeeldsoorten.qmd
+    - referenties.qmd
+
+format:
+  flandersqmd-book-html: default
+  flandersqmd-book-pdf: default

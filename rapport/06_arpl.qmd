@@ -1,0 +1,12 @@
+# Afleiding van Actueel Relevant Potentieel Leefgebied (`bereken_arpl.R`)
+
+Het **Actueel Relevant Potentieel Leefgebied (`02_ARPL/Habitat_ARPL_<soort>.tif`)** vormt steeds een ruimtelijke subset van het Potentieel Leefgebied: uitsluitend die geschikte habitatnetwerken (`00_ID_Rasters/ID_Netwerken_<soort>.tif`) die binnen de soortspecifieke dispersieafstand (`Dispersiecap_m`) van een recente waarneming of territorium voor de broedvogels (*waarnemingen.be* / INBO-meetnetten) gelegen zijn.
+
+1.  **Inladen van soortgegevens (`laad_waarnemingen_soort()`):** Laadt soortspecifieke waarnemings-CSV's (`EPSG:31370`), waarbij voor de 26 broedvogelsoorten op `BROEDVOGELS_LIJST` voorrang wordt gegeven aan gevalideerde territoria (`*territoria*.csv`).
+2.  **Vier beslisregels voor ARPL-afbakening:**
+    - *Geen habitat of geen waarnemingen:* Exporteert een leeg (`NA`) raster (`INT1U`, `NAflag = 255`).
+    - *Wintervogels (`is_wintervogel = TRUE`):* Het berekende potentieel leefgebied geldt rechtstreeks als ARPL. Het idee hierbij is dat een overwinterende vogel een trekvogel is en dus overal dat er geschikt habitat is hij ook zou moeten geraken.
+    - *Zeer mobiele soorten (`Dispersiecap_m >= 250.000 m`):* Alle actieve habitatnetwerken worden integraal opgenomen als ARPL.
+    - *Standaard soorten:* Waarnemingspunten worden gebufferd met `Dispersiecap_m` en samengevoegd (`terra::aggregate()`). Elk samenhangend netwerkcluster (`r_id`) dat door deze dispersiezone wordt geraakt, wordt volledig geselecteerd als ARPL.
+
+

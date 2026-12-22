@@ -1,5 +1,76 @@
-voortplanting_bwk: 1130%
+================================================================================
+ECOLOGISCH VERHAAL & MODELVERANTWOORDING: STEKENDE BIES (Schoenoplectus pungens)
+Scriptversie: INBO / Heel Vlaanderen (10 m resolutie, Werkelijke Oppervlakte)
+================================================================================
 
-MinOpp_ha: 0.16
-AfstandBiotopen_m:  20
-Dispersiecap_m: 100
+1. ECOLOGISCHE CONTEXT IN VLAANDEREN
+Stekende bies (Schoenoplectus pungens) is een zeldzame, wettelijk beschermde 
+pioniersoort van buitendijkse getijdenslikken en laaggelegen schorren langs 
+estuaria en benedenlopen van rivieren. In Vlaanderen is de soort strikt gebonden 
+aan de dynamische intergetijdenzone waar een dagelijkse getijdenwerking zorgt 
+voor open, slib- tot zandhoudende en concurrentiearme pioniermilieus.
+
+Binnen het Schelde-estuarium vertoont de soort een duidelijke voorkeur voor het 
+zoetwatergetijdegebied (en de uiterste zwak-oligohaliene overgang):
+  * In de zoetwatergetijdezone van de Boven-Zeeschelde (stroomopwaarts van 
+    Rupelmonde/Antwerpen richting Temse, Dendermonde en Gent) en de 
+    getijdengebonden zijrivieren (Rupel, Durme, Beneden-Nete, Beneden-Dijle en 
+    Zenne) vormt Stekende bies kenmerkende pioniervegetaties op laaggelegen 
+    slikken en rietoevers.
+  * In de brakke en zoute getijdenzones van de Beneden-Zeeschelde (ten noorden 
+    van Antwerpen, o.a. Saeftinghe en Galgeschoor) ontbreekt de soort wegens 
+    een te hoog zoutgehalte.
+
+--------------------------------------------------------------------------------
+2. VERTALING NAAR DE MODELREGELS
+--------------------------------------------------------------------------------
+
+1. BIOTOOPSELECTIE (BWK - 'voortplanting_bwk')
+* BWK-selectie:
+    1130 (bevat — Estuaria: buitendijkse slikken en schorren onder 
+    getijdeninvloed).
+* Ecologische functie: Vangt alle intergetijdenhabitats (slikken, 
+  pioniervegetaties en estuariene oevers) binnen het Vlaamse Scheldebekken.
+
+2. SALINITEITS- EN HYDROLOGISCHE FILTER (ZOETWATERGETIJDEZONE VIA HUET)
+* Bron: Vlaamse Huet-waterlopentypologie (paths$huetzon).
+* Selectie (Huet_Labels):
+    Mlz (Matig grote laaglandrivier — zoet getij / benedenloop — WOZwtg) en 
+    Rg (Grote rivier — aansluitend bovenstrooms getijdentraject bij Gent/Melle).
+* Ruimtelijke afbakening (Huet_Afstand_m):
+    Enkel BWK-eenheid 1130 binnen <= 500 m van de zoetwatergetijde-waterlopen 
+    (Mlz, Rg) wordt weerhouden.
+* Ecologische functie: De zoekstraal van 500 m vanaf de rivieras dekt ook 
+  brede buitendijkse slik- en schorrencomplexen langs de Boven-Zeeschelde, 
+  Rupel en Durme volledig af, terwijl alle 1130-habitats in de oligohaliene 
+  (O1o), brakke (O1brak) en zoute (O2zout) zones beneden Rupelmonde/Antwerpen 
+  consequent worden uitgesloten.
+
+3. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPEL
+* Overbruggingsafstand (AfstandBiotopen_m): 20 m
+    * Cellen binnen 20 m worden samengevoegd tot één functioneel cluster 
+      (overbrugt smalle getijdenkreken en geultjes binnen hetzelfde slik).
+* Minimale oppervlakte (MinPatch_ha): 0,16 ha (1.600 m2)
+    * Drempel berekend op werkelijke habitatoppervlakte per cluster.
+    * Ecologische functie: Garandeert een levensvatbare oppervlakte aan 
+      intergetijdenslik waar de soort via ondergrondse wortelstokken (rizomen) 
+      stabiele klonen kan vormen en weerstand biedt tegen golfslag en erosie.
+
+4. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
+* Dispersiecapaciteit (Dispersiecap_m / ARPL): 100 m
+    * Toepassing: ARPL / netwerkanalyses bovenlokaal niveau (vegetatieve 
+      uitbreiding via rizomen en lokale hydrochore verspreiding van zaden/delen 
+      van wortelstokken langs de rivieroever).
+
+--------------------------------------------------------------------------------
+3. MODELAANNAMES EN AANDACHTSPUNTEN BIJ INTERPRETATIE
+* Getijdendynamiek & hoogteligging: Binnen code 1130 groeit Stekende bies 
+  vooral op de lagere tot middelhoge, niet-verruigde slikken. Hoger gelegen, 
+  dichtgegroeide riet- of wilgenvloedbossen binnen 1130 worden door de BWK-code 
+  mee gevat als potentieel abiotisch leefgebied, maar zijn enkel geschikt na 
+  dynamische verjonging of oeverherstel.
+* Schaalniveau (10m-resolutie): Smalle oeverstroken langsheen getijdenzijrivieren 
+  (zoals Zenne, Dijle en Nete) worden via de fractiebenadering meegenomen en 
+  dragen bij aan het leefgebied zodra zij binnen 20 m de drempel van 0,16 ha 
+  bereiken.
+================================================================================

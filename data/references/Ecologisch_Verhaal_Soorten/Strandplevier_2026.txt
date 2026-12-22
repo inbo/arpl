@@ -10,26 +10,32 @@ De Strandplevier is een zeldzame, fijngebouwde steltloper en een prioritaire soo
 van de Europese Vogelrichtlijn (Bijlage I). In Vlaanderen broedt de soort 
 nagenoeg uitsluitend in uiterst dynamische kust- en havenmilieus: brede zandstranden, 
 primaire duinen, schelpenbanken en grootschalige zandige opspuitingen in de havens 
-van Zeebrugge en Antwerpen, alsmede in het Zwin. De Strandplevier nestelt op de 
-kale grond in een ondiep kuiltje, dikwijls gedecoreerd met schelpfragmenten. 
-De soort foerageert hoofdzakelijk op de vochtige vloedlijn en slikranden op 
-bodemongewervelden (strandvlooien, kevers, vliegen, kleine wormen en weekdiertjes).
+van Zeebrugge en Antwerpen, alsmede in het Zwin. De Maasvallei behoort niet tot 
+het broedareaal van deze kust- en estuariene soort en wordt uitgesloten. 
+De Strandplevier nestelt op de kale grond in een ondiep kuiltje, dikwijls 
+gedecoreerd met schelpfragmenten, en foerageert hoofdzakelijk op de vochtige 
+vloedlijn en slikranden op bodemongewervelden.
 
 A. Voortplantingsbiotoop / Nestlocaties ('voortplanting'):
    - BWK-selectie:
        da%, 1310%, 1320%, 1330%, dd%, 2120%, dl%, 1140%, 2110%, dla%, dz%, 
        ku%, 3270%, 6430%, kz%
        (Zandstranden, embryonale duinen, wandelduinen, slikken, schorren en 
-       ruderale havenopspuitingen)
-   - Uitsluiting open water/moeras: Cellen die samenvallen met permanent open water 
-     of dichte moerasvegetatie (ad%, ae%, 2190%, 3140%, 3150%, ah%, mz%, etc.) 
-     worden via inverse maskering verwijderd.
+       zandige/ruderale havenopspuitingen)
+   - Uitsluiting open water/moeras ('not_openwater'): Cellen die samenvallen 
+     met permanent open water of dichte moerasvegetatie (ad%, ae%, 2190%, 3140%, 
+     3150%, ah%, mz%, etc.) worden via inverse maskering verwijderd.
 
 B. Foerageerzone / Slik en Strand ('foerageer'):
    - BWK-selectie:
        da%, 1310%, 1320%, 1330%, dl%, 2110%, ds%, 1130%, 1140%, 3270%, dz%
        (Dynamische getijdenslikken, schorranden, zandige vloedmerken en 
        embryonale duinstroken)
+
+C. Geografische uitsluiting (Maasdistrict):
+   - Ecoregio 27 (Maasdistrict) wordt uitgesloten uit zowel het voortplantings- 
+     als het foerageergebied, met volledig behoud van de kustzone en de kunstmatige 
+     havenaanwinningen in Zeebrugge en Antwerpen.
 
 
 2. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPELS
@@ -39,9 +45,8 @@ B. Foerageerzone / Slik en Strand ('foerageer'):
    - Drempelwaarde: >= 2 ha (20.000 m2) werkelijk areaal.
    - Ecologische functie: Biedt voldoende overzicht en openheid om predatoren 
      (Meeuwen, Kraaien, Vossen) tijdig op te merken en nestterritoria in te richten.
-2. Foerageerzones (Slik & Strand):
-   - Directe interactielaag zonder voorafgaande oppervlakteafkapping; alle actieve 
-     slik- en strandstroken binnen bereik zijn functioneel.
+2. Foerageerzones (Slik & Strand, >= 0,01 ha op 50 m):
+   - Alle actieve slik- en strandstroken binnen bereik zijn functioneel.
 
 
 3. ZEER KORTE ACTIERADIUSKOPPELING (200 M BUFFER)
@@ -58,19 +63,21 @@ B. Foerageerzone / Slik en Strand ('foerageer'):
 
 4. FINALE COMPOSIET-LEEFGEBIEDSTOETS & DISPERSIE
 --------------------------------------------------------------------------------
-- Het gekoppelde broed- en slikgebied wordt samengevoegd en onderworpen aan 
-  een finale overkoepelende clustering van >= 2 ha (op 50 m).
-- Dispersiecapaciteit (buffer_m / ARPL): 15000 m (15 km).
+- Het gekoppelde broed- en slikgebied wordt samengevoegd (met behoud van de 
+  afzonderlijke deellagen 'voortplanting' en 'foerageer' in de export) en 
+  onderworpen aan een finale overkoepelende clustering van >= 2 ha (op 50 m).
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 15000 m (15 km).
    * Ecologische functie: Weerspiegelt de verplaatsingen tussen de broedplaatsen 
-     in Zeebrugge, Het Zwin, de Westerschelde en de Deltawateren.
+     in Zeebrugge, Het Zwin, de haven van Antwerpen en het Nederlandse Deltagebied.
 
 
 5. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Strandplevier (Charadrius alexandrinus) - broedvogel
-Broedbiotoop drempel      : >= 2 ha zand/strand/duin (clustering: 50 m)
-Uitsluiting broedbiotoop  : Open water en moerasvegetatie
-Foerageerzone             : Slik en getijdenstrand
+Geografische filter       : Uitsluiting Ecoregio 27 (Maasdistrict)
+Broedbiotoop drempel      : >= 2 ha zand/strand/duin/opspuiting (clustering: 50 m)
+Uitsluiting broedbiotoop  : Open water en moerasvegetatie ('not_openwater')
+Foerageerzone             : Slik en getijdenstrand (>= 0,01 ha; clustering: 50 m)
 Actieradiuskoppeling      : Zeer korte wederzijdse koppeling binnen <= 200 m
 Finale complexdrempel     : >= 2 ha leefgebied (clustering: 50 m)
 Dispersieradius (ARPL)    : 15000 m

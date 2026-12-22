@@ -28,7 +28,7 @@ A. Waterbiotoop ('waterbiotoop_bwk' + Watervlakken - Spoor A):
          (Snoek, Baars, Karperachtigen) die de trage, reusachtige larven 
          volledig decimeren. De soort is strikt gebonden aan visvrije, 
          periodiek droogvallende of diepe, niet-stromende poelen.
-   - Clustering: Geclusterd met overbruggingsafstand 10 m (MinPatch_ha = 0,01 ha).
+   - Clustering: Geclusterd met overbruggingsafstand 20 m (MinPatch_ha = 0,01 ha).
 
 B. Landbiotoop ('landbiotoop_bwk' - Spoor B):
    - BWK-selectie:
@@ -36,48 +36,63 @@ B. Landbiotoop ('landbiotoop_bwk' - Spoor B):
        rbbsf%, sg%, rbbsg%, sz%
        (Open zandige vegetaties, pioniergraslanden, heischrale graslanden, 
        akkeroverhoeken met losse bodem, ruderale vegetaties op zand en lichte struwelen)
+   - Abiotische bodemprofiel-filter (vlaanderen_profiel_10m.tif):
+       * Profiel_Codes: g (11), p (14), m (13), x (16)
+         (Podzolen met duidelijke humus/ijzer-B-horizont, gronden zonder 
+         profielontwikkeling, dikke antropogene humus-A-horizont / plaggenbodems, 
+         en onbepaalde/stuifzandprofielen).
+       * Ecologische functie: Sluit kleiige, lemige of sterk verdichte 
+         bodemprofielen uit waarin de soort zich niet vlot tot > 1 m diepte 
+         kan ingraven, en reduceert valse positieven buiten de zandstreek 
+         aanzienlijk zonder het historische/potentiele verspreidingsgebied 
+         geografisch af te kappen (Ecoregio = NA).
 
 
-2. LANDBIOTOOP FILTERING OP EILANDGROOTTE (>= 10 HA)
+2. LANDBIOTOOP FILTERING OP EILANDGROOTTE (>= 5 HA)
 --------------------------------------------------------------------------------
-- Minimale eilandoppervlakte landbiotoop (MinPatch_ha = 10 ha op 10 m):
+- Minimale eilandoppervlakte landbiotoop (MinPatch_ha = 5,0 ha op 10 m):
     * Samengestelde landclusters worden gevormd met een overbruggingsafstand 
-      van 10 m (afstand_m = 10 m).
-    * Drempelwaarde: >= 10 ha (100.000 m2) werkelijke habitatoppervlakte per landeiland.
+      van 20 m (AfstandBiotopen_m = 20 m).
+    * Drempelwaarde: >= 5,0 ha (50.000 m2) werkelijke habitatoppervlakte per landeiland.
     * Ecologische functie: Knoflookpadden zijn buiten de korte paaitijd strikt 
       terrestrisch en graven zich tot meer dan een meter diep in. Een aaneengesloten 
-      eiland van minstens 10 ha geschikt landhabitat met losse zandbodem is 
+      eiland van minstens 5 ha geschikt landhabitat met losse zandbodem is 
       vereist om voldoende gravend jachtareaal (nachtelijke jacht op bodemmacrofauna) 
-      en veilige overwinteringsplekken zonder bodemverdichting te bieden.
+      en veilige overwinteringsplekken zonder bodemverdichting te bieden, terwijl 
+      kleinere maar cruciale zandige kernhabitats behouden blijven.
 
 
-3. RUIMTELIJKE KOPPELING WATER EN LAND (CLUSTERSELECTIE BINNEN 10 M)
+3. RUIMTELIJKE KOPPELING WATER EN LAND (NA CLUSTERING BINNEN 200 M)
 --------------------------------------------------------------------------------
-- Wederzijdse clusterselectie (Grens_Afstand_m = 10 m, cluster_select):
-    * Volledige goedgekeurde landclusters (>= 10 ha) blijven in hun geheel 
-      behouden zodra zij binnen <= 10 m van een geschikt voortplantingswater liggen.
-    * Geschikte waterclusters blijven behouden zodra zij binnen <= 10 m van een 
-      goedgekeurd landcluster (>= 10 ha) liggen.
-    * Ecologische functie: De voortplantingspoel moet direct grenzen aan het 
-      geschikte zandige landbiotoop (<= 10 m). Door het volledige landcluster te 
-      behouden, blijft het gehele graaf- en overwinteringsgebied rondom de poel 
-      integraal onderdeel van het leefgebied.
+- Wederzijdse nabijheidstoets (Grens_Afstand_m = 200 m, Grens_Moment = na_clustering):
+    * Goedgekeurd landbiotoop (>= 5,0 ha op geschikt bodemprofiel) wordt begrensd 
+      tot binnen <= 200 m van geschikt voortplantingswater.
+    * Geschikt voortplantingswater wordt begrensd tot binnen <= 200 m van 
+      goedgekeurd landbiotoop (>= 5,0 ha).
+    * Ecologische functie: De voortplantingspoel en het gravend landhabitat 
+      moeten op korte loopafstand (<= 200 m) van elkaar liggen zodat zowel 
+      adulte dieren tijdens de voorjaarstrek als pas gemetamorfoseerde 
+      juvenielen veilig tussen water en zandig overwinteringsgebied kunnen pendelen.
 
 
 4. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
 --------------------------------------------------------------------------------
-- Dispersiecapaciteit (buffer_m / ARPL): 1.000 m (1 km)
+- Dispersiecapaciteit (Dispersiecap_m / ARPL): 1.000 m (1 km)
     * Toepassing: Vormt de functionele aggregatiestraal in de netwerk- en ARPL-stap.
     * Ecologische functie: Knoflookpadden kunnen vanuit bronpoelen tot ca. 1 km 
       migreren door zandige akkerranden, schraalgraslanden en open bermen om 
       nabijgelegen voortplantingswateren te koloniseren.
 
 
-5. BEKNOPT PARAMETEROVERZICHT
+5. BEKNOPT PARAMETEROVERZICHT & VALIDATIE (VLAANDEREN)
 --------------------------------------------------------------------------------
 Doelpopulatie             : Knoflookpad (Pelobates fuscus)
-Waterbiotoop              : BWK-poelen + kleine watervlakken <= 4.000 m2 (10 m cluster)
-Landbiotoop drempel       : >= 10 ha werkelijk zandig habitat (afstand_m = 10 m)
-Koppeling water-land      : Volledige clusterselectie binnen <= 10 m afstand
+Ecoregio                  : NA (geen geografische restrictie; potentieel leefgebied)
+Waterbiotoop              : BWK-poelen + kleine watervlakken <= 4.000 m2 (20 m cluster, >= 0,01 ha)
+Landbiotoop               : BWK-zandvegetaties + Profiel_Codes g (11), p (14), m (13), x (16)
+Landbiotoop drempel       : >= 5,0 ha werkelijk zandig habitat (AfstandBiotopen_m = 20 m)
+Koppeling water-land      : Wederzijdse nabijheidsbegrenzing binnen <= 200 m (na_clustering)
 Dispersieradius (ARPL)    : 1.000 m
+Eindoppervlakte Vlaanderen: 45.650,4 ha (waarvan ca. 65% in de Kempen)
+Validatie (n=556, >=2010) : 76,6% exact (0 m) | 96,6% <= 100 m | 100,0% <= 250 m
 ================================================================================
