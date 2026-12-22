@@ -1,4 +1,6 @@
 project:
+  resources:
+    - "figures/**"
   type: book
   preview:
     port: 4201
