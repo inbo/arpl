@@ -108,7 +108,6 @@ verwerk_soort <- function(soort_naam,
     rm(r_tot_bin)
     message(sprintf("    💾 [EXPORT] Totaal leefgebied bewaard (1/NA): %s", basename(f_out_tot)))
   }
-  }
   
   # 4C. Deellagen (gegroepeerd op basis-Type, zodat Spoor B + D samensmelten tot 1 waterbiotoop)
   deellagen_namen <- setdiff(names(res), c("final_opp", "cl_opp", "gradatie"))
