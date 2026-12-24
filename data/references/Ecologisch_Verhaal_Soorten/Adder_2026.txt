@@ -29,16 +29,23 @@ A. Doelbiotoop Heide- en Veenvegetaties ('bwk'):
 
 2. RUIMTELIJKE CLUSTERING & OPPERVLAKTEDREMPEL
 --------------------------------------------------------------------------------
-1. Minimale Patchgrootte (MinPatch_ha = 20 ha op 10 m):
+1. Minimale Patchgrootte (MinPatch_ha = 25 ha op 10 m):
    - Methode: Geschikte heide- en veencellen worden geclusterd met een maximale 
-     overbruggingsafstand van 10 m (afstand_m = 10 m) om smalle zandpaden, 
-     brandgangen en greppels te overbruggen.
+     overbruggingsafstand van 100 m (afstand_m = 100 m) om smalle zandpaden, 
+     brandgangen, greppels en smalle bos-/graslandcorridors binnen eenzelfde 
+     heide- of beekvalleicomplex te overbruggen.
    - Filterregel: Alleen aaneengesloten habitatpatches met een werkelijke 
-     oppervlakte van minstens 20 ha (200.000 m2) worden weerhouden als duurzaam 
+     oppervlakte van minstens 25 ha (250.000 m2) worden weerhouden als duurzaam 
      leefgebied.
-   - Ecologische functie: Een patch van minimaal 20 ha werkelijk habitat waarborgt 
+   - Ecologische functie: Een patch van minimaal 25 ha werkelijk habitat waarborgt 
      voldoende variatie aan zonplekken, winterholen en zomerfoerageerzones voor 
-     een lokale deelpopulatie. Geïsoleerde heiderelicten < 20 ha worden verworpen.
+     een lokale deelpopulatie. Door de ruimere koppelafstand (100 m i.p.v. 10 m) 
+     blijven versnipperde maar ecologisch verbonden complexen (zoals delen van 
+     de Visbeekvallei) behouden, terwijl geïsoleerde heiderelicten < 25 ha nog 
+     steeds worden verworpen.
+   - Validatienoot (Vlaanderen, obs_20251020_11_soorten_Vlaanderen.fst):
+     Dekking steeg van 63,8% (1.063/1.665) bij 20 ha / 10 m naar 80,6% 
+     (1.342/1.665) bij 25 ha / 100 m.
 
 
 3. BOVENLOKALE CONNECTIVITEIT & DISPERSIE
@@ -56,7 +63,7 @@ A. Doelbiotoop Heide- en Veenvegetaties ('bwk'):
 --------------------------------------------------------------------------------
 Doelpopulatie             : Adder (Vipera berus)
 Doelbiotoop               : Droge en natte heiden, stuifzanden & schrale duinen
-Overbruggingsafstand      : 10 m (afstand_m = 10 m)
-Minimale patchgrootte     : >= 20 ha werkelijk habitat
+Overbruggingsafstand      : 100 m (afstand_m = 100 m)
+Minimale patchgrootte     : >= 25 ha werkelijk habitat
 Dispersieradius (ARPL)    : 500 m
 ================================================================================
