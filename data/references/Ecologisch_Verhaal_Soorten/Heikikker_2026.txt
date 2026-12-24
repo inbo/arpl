@@ -36,6 +36,21 @@ B. Landbiotoop ('landbiotoop1' - Spoor B):
        (Natte en vochtige heiden, hoogvenen, veenmosrietlanden, broekbossen, 
        berken-eikenbossen en vochtige schraalgraslanden)
 
+C. Regionale afbakening (Ecoregiofilter):
+   - Enkel Ecoregio van de Kempen (ecodistrictcodes 12 t.e.m. 17) wordt 
+     weerhouden (zowel voor waterbiotoop0 als landbiotoop1).
+   - Ecologische functie: Hiermee worden kustduinen, overstromingsgebieden 
+     langs de Schelde/meanders en beukenbossen buiten de Kempen uitgesloten.
+   - Validatienoot (Vlaanderen, obs_20251020_11_soorten_Vlaanderen.fst):
+     99,9% van alle waarnemingen (5.161/5.167) ligt binnen de Kempen. Met de 
+     ecoregiofilter blijft de modeldekking vrijwel identiek op 73,4% 
+     (3.793/5.167 t.o.v. 3.794/5.167 voordien, -1 waarneming).
+   - Aandachtspunt voor eventuele opschoning: De individuele BWK-codes voor 
+     beukenbossen (9120, qb/qb+, qs/qs+), kustduinen (2180) en alluviale/
+     overstromingsgebieden (91E0, so/rbbso, vo, mcb/rbbmc) staan momenteel 
+     nog in de selectie en kunnen desgewenst in een vervolgstap nog expliciet 
+     verwijderd worden.
+
 
 2. LANDBIOTOOP FILTERING OP EILANDGROOTTE (>= 10 HA)
 --------------------------------------------------------------------------------
@@ -76,6 +91,7 @@ B. Landbiotoop ('landbiotoop1' - Spoor B):
 5. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Heikikker (Rana arvalis)
+Ecoregio                  : Kempen (ecodistricten 12 t.e.m. 17)
 Waterbiotoop              : BWK-vennen + kleine watervlakken <= 4.000 m2 (10 m cluster)
 Landbiotoop drempel       : >= 10 ha werkelijk landbiotoop (afstand_m = 10 m)
 Koppeling water-land      : Volledige clusterselectie binnen <= 10 m afstand
