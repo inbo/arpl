@@ -435,8 +435,6 @@ knoflookpad,waterbiotoop_bwk,aer+,exact,50.0,50.0,nan
 knoflookpad,waterbiotoop_bwk,2190,bevat,50.0,50.0,nan
 knoflookpad,waterbiotoop_bwk,3140,bevat,50.0,50.0,nan
 knoflookpad,waterbiotoop_bwk,3150,bevat,50.0,50.0,nan
-knoflookpad,waterbiotoop_bwk,ao,exact,50.0,50.0,nan
-knoflookpad,waterbiotoop_bwk,ao+,exact,50.0,50.0,nan
 knoflookpad,waterbiotoop_bwk,aom,exact,50.0,50.0,nan
 knoflookpad,waterbiotoop_bwk,aom+,exact,50.0,50.0,nan
 knoflookpad,waterbiotoop_bwk,3130,bevat,50.0,50.0,nan
@@ -701,8 +699,6 @@ vuursalamander,bwk,qa,bevat,5.0,50.0,1500.0
 vuursalamander,bwk,9160,bevat,5.0,50.0,1500.0
 vuursalamander,bwk,qe,bevat,5.0,50.0,1500.0
 vuursalamander,bwk,va,bevat,5.0,50.0,1500.0
-vuursalamander,bwk,vc,bevat,5.0,50.0,1500.0
-vuursalamander,bwk,7220,bevat,5.0,50.0,1500.0
 vuursalamander,bwk,vf,bevat,5.0,50.0,1500.0
 vuursalamander,bwk,vm,bevat,5.0,50.0,1500.0
 vuursalamander,bwk,vn,bevat,5.0,50.0,1500.0

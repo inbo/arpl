@@ -1,5 +1,5 @@
 # ==============================================================================
-# bouw_biotoop_universeel.R
+# src/pipeline/functies/bouw_biotoop_universeel.R
 # Universele data-gedreven motor voor alle ecologische archetypes (Geoptimaliseerd)
 # Vereist: hulpfuncties (ingeladen via 00_global_setup.R)
 # ==============================================================================
@@ -1218,6 +1218,89 @@ bouw_biotoop_universeel <- function(soort_naam,
       next
     }
     if (is_kempenseheidelibel && huidig_spoor %in% c("B", "C")) next
+    
+    # --- A11. Vuursalamander (Salamandra salamandra) - Boscomplexen met DTM-reliëf > 3 m ---
+    if (bestandsnaam %in% c("vuursalamander", "salamandrasalamandra")) {
+      if (huidig_spoor != "A") next
+      if ("bwk" %in% names(verwerkte_sporen)) next
+      
+      min_tot_ha   <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "MinPatch_ha", NA)), 10.0))
+      min_ges_ha   <- as.numeric(dplyr::coalesce(as.numeric(get_param(rij, "Kern_MinOpp_ha", NA)), 10.0)) # of 5.0 via Excel
+      min_relief_m <- 3.0
+      
+      message(sprintf(
+        "\n    🔹 Vuursalamander-archetype | tot_ha > %.1f ha, geschikt > %.1f ha, raw_relief > %.1f m (oud bos x BWK x PNV x ecoregio)...",
+        min_tot_ha, min_ges_ha, min_relief_m
+      ))
+      
+      r_bwk_vs <- if ("bwk" %in% names(lagen_ruw)) lagen_ruw[["bwk"]] else (master_grid * NA_real_)
+      if (is_leeg(r_bwk_vs)) {
+        verwerkte_sporen[["bwk"]] <- master_grid * NA_real_
+        next
+      }
+      
+      # 1. Rasters veilig uitlijnen op master_grid
+      pad_dtm <- get_path("dtm", fallback = here::here("data/input/Raster_Vlaanderen/vlaanderen_dtm_10m.tif"))
+      pad_bl  <- get_path("bosleeftijd", fallback = here::here("data/input/Raster_Vlaanderen/vlaanderen_bosleeftijd_10m.tif"))
+      pad_pnv <- get_path("pnv", fallback = here::here("data/input/Raster_Vlaanderen/vlaanderen_pnv_10m.tif"))
+      pad_eco <- get_path("ecoregio", fallback = here::here("data/input/Raster_Vlaanderen/ecodistrict.tif"))
+      
+      f_dtm_al <- hulp_align_gdal(pad_dtm, master_grid)
+      f_bl_al  <- hulp_align_gdal(pad_bl,  master_grid)
+      f_pnv_al <- hulp_align_gdal(pad_pnv, master_grid)
+      f_eco_al <- hulp_align_gdal(pad_eco, master_grid)
+      
+      r_dtm <- terra::rast(f_dtm_al)
+      r_bl  <- terra::rast(f_bl_al)
+      r_pnv <- terra::rast(f_pnv_al)
+      r_eco <- terra::rast(f_eco_al)
+      try(terra::set.cats(r_eco, layer = 1, value = NULL), silent = TRUE)
+      
+      # 2. Geschikte kernpixels (overlap van 4 criteria)
+      r_bwk_bin  <- terra::ifel(!is.na(r_bwk_vs) & r_bwk_vs > 0, 1L, NA_integer_)
+      r_geschikt <- terra::ifel(r_bl %in% c(1L, 2L, 3L), 1L, NA_integer_) *
+        r_bwk_bin *
+        terra::ifel(r_pnv %in% c(40L, 43L, 50L, 69L), 1L, NA_integer_) *
+        terra::ifel(r_eco %in% 18L:35L, 1L, NA_integer_)
+      rm(r_bl, r_pnv, r_eco); unlink(c(f_bl_al, f_pnv_al, f_eco_al))
+      
+      # 3. Clusters vormen via jouw bestaande grass:r.clump wrapper (8-connectiviteit)
+      cl_vs <- clump_fast(r_bwk_bin, diag = TRUE, titel = "clusters_vuursalamander")
+      
+      # 4. Statistieken per cluster (1x berekenen)
+      dt_tot <- data.table::as.data.table(terra::freq(cl_vs))
+      data.table::setnames(dt_tot, c("layer", "ID", "count"))
+      dt_tot <- dt_tot[!is.na(ID) & ID > 0, .(ID, tot_ha = count * 0.01)]
+      
+      df_ges <- terra::zonal(r_geschikt, cl_vs, fun = "sum", na.rm = TRUE); colnames(df_ges) <- c("ID", "ges_n")
+      df_min <- terra::zonal(r_dtm,      cl_vs, fun = "min", na.rm = TRUE); colnames(df_min) <- c("ID", "raw_min")
+      df_max <- terra::zonal(r_dtm,      cl_vs, fun = "max", na.rm = TRUE); colnames(df_max) <- c("ID", "raw_max")
+      rm(r_dtm, r_geschikt); unlink(f_dtm_al)
+      
+      dt_stats <- Reduce(function(a, b) merge(a, b, by = "ID", all.x = TRUE),
+                         list(dt_tot,
+                              data.table::as.data.table(df_ges)[, ges_ha := ges_n * 0.01][, .(ID, ges_ha)],
+                              data.table::as.data.table(df_min),
+                              data.table::as.data.table(df_max)))
+      dt_stats[, raw_relief := raw_max - raw_min]
+      rm(dt_tot, df_ges, df_min, df_max)
+      
+      # 5. Selectie op drempelwaarden & maskeren
+      cl_ok <- dt_stats[!is.na(ID) & tot_ha > min_tot_ha & raw_relief > min_relief_m & ges_ha > min_ges_ha, ID]
+      if (length(cl_ok) > 0) {
+        r_vs_fin <- terra::mask(r_bwk_vs, terra::ifel(cl_vs %in% as.integer(cl_ok), 1L, NA_integer_))
+      } else {
+        r_vs_fin <- master_grid * NA_real_
+      }
+      
+      if (!is.null(attr(cl_vs, "tmp_file"))) unlink(attr(cl_vs, "tmp_file"))
+      rm(cl_vs, r_bwk_bin, r_bwk_vs, dt_stats); gc(verbose = FALSE)
+      
+      verwerkte_sporen[["bwk"]] <- r_vs_fin
+      message(sprintf("       📊 Na Vuursalamander-analyse (%d complexen): %.2f ha",
+                      length(cl_ok), calc_ha_exact(r_vs_fin)))
+      next
+    }
     
     # ==========================================================================
     # SECTIE 2.2: GENERIEKE HABITAT-OPBOUW & EXCLUSIES (r_huidig is hier altijd gezet)

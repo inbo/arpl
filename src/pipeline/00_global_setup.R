@@ -58,6 +58,8 @@ PATHS <- list(
   grb_wegen        = here::here("data", "input", "Raster_Vlaanderen", "vlaanderen_wegverbinding_10m.tif"),
   bosleeftijd      = here::here("data", "input", "Raster_Vlaanderen", "vlaanderen_bosleeftijd_10m.tif"),
   helling_4gr      = here::here("data", "input", "Raster_Vlaanderen", "vliegend_hert_4gr_DTMVLII_10m_comp.tif"),
+  dtm              = here::here("data", "input", "Raster_Vlaanderen", "vlaanderen_dtm_10m.tif"),
+  pnv              = here::here("data", "input", "Raster_Vlaanderen", "vlaanderen_pnv_10m.tif"),
   
   # Soortspecifieke aanvullende rasters (voorheen alleen via fallback aangeroepen)
   lgp_hamster_5j    = here::here("data", "input", "Raster_Vlaanderen", "lgp_hamster_min2op5jaar_10m.tif"),
