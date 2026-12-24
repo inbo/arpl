@@ -79,44 +79,17 @@ prepareer_test_grid <- function(master_grid_full, studiegebied_input, buffer_m =
 # ==============================================================================
 FORCE_OVERWRITE <- FALSE
 
-# Standaard soortenlijst (handig om te hergebruiken bij meerdere gebieden)
-standaard_soorten <- c("woudaap", "roerdomp", "porseleinhoen", "watersnip")
-
-# Definieer hier je uit te voeren taken als een list:
-# - gebied_naam   : mapnaam in data/output/<gebied_naam>/...
-# - gebied_pad    : NULL voor heel Vlaanderen, of pad naar shapefile/gpkg
-# - buffer_m      : 10000 voor maatwerkgebieden, 0 voor Vlaanderen
-# - scenario      : NULL voor standaard Vlaanderen-map, of scenarionaam
-# - scenario_gpkg : NULL voor gewone BWK, of pad naar scenario-.gpkg
-# - soorten       : character vector met soorten voor deze specifieke run
 taken_lijst <- list(
   list(
-    gebied_naam   = "Turnhouts_Vennegebied",
-    gebied_pad    = here::here("data", "input", "Testgebieden", "Turnhouts_Vennegebied.shp"),
-    buffer_m      = 10000,
-    scenario      = "r2_ss31fix",
-    scenario_gpkg = here::here("data", "input", "Scenario_gpkg", "streefbeelden_incl_allocatie_bosbehoudss_ss31fix_kij_nsb_20260107_r2.gpkg"),
-    soorten       = c("gentiaanblauwtje")
+    gebied_naam   = "Vlaanderen",
+    gebied_pad    = NULL,
+    buffer_m      = 0,
+    scenario      = NULL,
+    scenario_gpkg = NULL,
+    soorten       = c("vuursalamander")
   )
 )
-  
-  # Heel Vlaanderen (standaard BWK)
-#   list(
-#     gebied_naam   = "Vlaanderen",
-#     gebied_pad    = NULL,
-#     buffer_m      = 0,
-#     scenario      = NULL,   # NULL -> rechtstreeks in data/output/Vlaanderen/Rasters_Soorten/
-#     scenario_gpkg = NULL,
-#     soorten       = c("blauwvleugelsprinkhaan", "bontdikkopje", "eikelmuis", "europeseotter", 
-#                       "gevlektewitsnuitlibel", "gewonebronlibel", "gladdeslang", "graspieper", 
-#                       "grotemodderkruiper", "grutto", "heivlinder", "ijsvogel", "kuifeend_wv", 
-#                       "kwartelkoning", "paapje", "porseleinhoen", "roerdomp", "schavertje", 
-#                       "sierlijkewitsnuitlibel", "slijkzegge", "smient_wv", "veldkrekel", 
-#                       "vermiljoenkever", "vliegendhert", "watersnip", "wespendief", 
-#                       "wintertaling_wv", "wulp", "zadelsprinkhaan", "zomertortel", 
-#                       "zompsprinkhaan", "zwartespecht")
-#   )
-# )
+
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
