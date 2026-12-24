@@ -30,6 +30,16 @@ B. Lineaire elementen & houtkanten ('lijn_bwk'):
 C. Externe Groenkaart (Hooggroen):
    - Bron: Groenkaart (kruinlaag/hooggroen klasse 1 = gesloten bomenrij/bos).
 
+D. Regionale afbakening (Ecoregiofilter):
+   - Enkel Ecoregio van de Kempen (ecodistrictcodes 12 t.e.m. 17) wordt 
+     weerhouden.
+   - Ecologische functie: Hiermee worden ongeschikte polder- en duingraslanden 
+     en open plekken in (beuken)bossen buiten de Kempen uitgesloten.
+   - Validatienoot (Vlaanderen, obs_20251020_11_soorten_Vlaanderen.fst):
+     99,3% van alle waarnemingen (2.961/2.982) ligt binnen de Kempen. Met de 
+     ecoregiofilter daalt de modeldekking slechts minimaal van 93,9% 
+     (2.799/2.982) naar 93,1% (2.776/2.982).
+
 
 2. HABITATOPBOUW: OPEN BIOTOOP + 50 M BOSRAND
 --------------------------------------------------------------------------------
@@ -73,6 +83,7 @@ van de zonbeschenen, luwe overgangszone tussen heide en bos:
 5. BEKNOPT PARAMETEROVERZICHT
 --------------------------------------------------------------------------------
 Doelpopulatie             : Gladde slang (Coronella austriaca)
+Ecoregio                  : Kempen (ecodistricten 12 t.e.m. 17)
 Doelbiotoop               : Droge/vochtige heide, schraalland, houtkanten & bosrand
 Bosrandintegratie         : 50 m aangrenzend hooggroen rond open biotoop
 Overbruggingsafstand      : 10 m (afstand_m = 10 m)
